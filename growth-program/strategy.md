@@ -2,9 +2,9 @@
 
 Prepared 5 December 2026 from [your requirements](../growth-platform-engineer.md), the existing StaffQuest materials, topic excerpts from both transcripts, and the resource pages linked below.
 
-**Build a teaching practice around existing resources.** Use the [static daily notebook](../daily-practice/dist/index.html) for lessons, links, short checks, and manual progress. Existing providers run the labs. No backend, cloud orchestration, embedded terminal, container runner, or automatic provisioning is needed.
+**Build a teaching practice around existing resources.** Use the [static daily notebook](../daily-practice/dist/index.html) for lessons, links, short checks, and manual progress. Existing providers supply prepared labs. The repository also includes [Checkout on call](../daily-practice/dist/guides/checkout-lab.html), an isolated Node API and Redis exercise. The website itself opens without a backend.
 
-The hub includes a connected platform explorer, four fictional incident packets, and a sanitized workplace path. Technology choices reflect the relevant tool families: Node.js/NestJS, Kubernetes/Helm, Jenkins/GitHub Actions, Redis, MongoDB/Firestore, Pub/Sub, ClickHouse, Prometheus/OpenTelemetry, Istio, and secret management. It contains no company source, service names, repository paths, infrastructure identifiers, or real incident details. The source shows integration patterns, not proof of live network topology or operational policy. See [the review](../docs/learning-review.md) for changes and limits.
+The hub includes a connected platform explorer, four fictional incident packets, six decision cases, and a sanitized workplace path. Technology choices reflect the relevant tool families: Node.js/NestJS, Kubernetes/Helm, Jenkins/GitHub Actions, Redis, MongoDB/Firestore, Pub/Sub, ClickHouse, Prometheus/OpenTelemetry, Istio, and secret management. It contains no company source, service names, repository paths, infrastructure identifiers, or real incident details. The source shows integration patterns, not proof of live network topology or operational policy. See [the review](../docs/learning-review.md) for changes and limits.
 
 The objective is to become the engineer people turn to when production fails, architecture needs improvement, or a difficult technical decision needs to be made. Six months can establish a strong foundation; staff-level scope, trust, and judgment require sustained work with real systems and other teams. Interview preparation runs throughout, without treating course completion as a hiring prediction.
 
@@ -20,7 +20,7 @@ An instructor may optionally run the existing OpenTelemetry demo for connected-s
 
 ## 2. Priorities and sequence
 
-The first 18 weeks emphasize everyday work: debugging, networks, memory, databases, Redis, APIs, deployment, Kubernetes, identity, and observability. Introduce distributed-systems ideas whenever they explain a real failure, then deepen replication, coordination, and scale in weeks 19–24. AI infrastructure is a later elective.
+The first 18 weeks emphasize everyday work: debugging, networks, memory, databases, Redis, APIs, deployment, Kubernetes, identity, and observability. Introduce distributed-systems ideas whenever they explain a real failure, then follow [one service through cloud deployment, data guarantees, capacity, and recovery](roadmap.md#cloud-and-distributed-systems-practicum) in weeks 19–24. AI infrastructure is a later elective.
 
 One of the six weekly hours is explicit coding interview practice. The other five combine practical learning, incidents, design, retrieval, and review. Design discussions and incident explanations also prepare learners for interviews. There is no additional mandatory course homework.
 
@@ -70,6 +70,8 @@ An RSS lesson ends with inspecting process memory and distinguishing it from man
 ## 4. The repeatable learning loop
 
 **Symptom → prediction → short explanation → experiment → failure → diagnosis → mitigation → verification → teach-back → later transfer.**
+
+Use the [Decision desk](../daily-practice/dist/index.html#decisions) during design or incident review. Ask learners to separate symptoms from causes, challenge their assumptions, and compare at least two feasible choices. Require a stop condition, named owner, verification signal, and explicit customer consequence. Open the expert review after their first attempt and revisit a changed constraint two weeks later. Convert one response into an ADR and bring it to a peer review.
 
 Each mission has one customer-visible problem, one core mechanism, and one useful artifact. A 10–20 minute explanation or simulation leads into an existing hands-on lab. Learners predict behavior before running it, then compare the result with their mental model.
 
@@ -132,11 +134,11 @@ The daily notebook opens without installing dependencies. Progress stays in the 
 
 ## 9. Launch in four weeks
 
-Before week 1, select four existing exercises, verify access and solution checks, prepare alternate faults, and copy the ledger. A mentor records the environment and preflights each exercise. Budget roughly 3–4 hours of one-time preparation; change exercises if preparation starts growing into infrastructure work.
+Before week 1, preflight the local checkout lab or its browser fallback, select one exercise each for weeks 2–4, prepare alternate faults, and copy the ledger. A mentor records the environment and preflights each exercise. Budget roughly 3–4 hours of one-time preparation; change exercises if preparation starts growing into infrastructure work.
 
 | Week | Learner experience | Mentor checks |
 |---|---|---|
-| 1 | Baseline; process/disk incident; map one request | Can learners start quickly? What prerequisite is missing? |
+| 1 | Baseline; Checkout on call with a mentor or a browser process lab; map one request | Can learners start quickly? What prerequisite is missing? |
 | 2 | DNS/TCP/TLS investigation; explain ingress and egress | Do observations actually distinguish the proposed causes? |
 | 3 | Trace a slow request; propose an actionable alert | Can the learner connect a user symptom to a specific dependency? |
 | 4 | Container/resource exercise; revisit a week-1/2 skill on a different fault | Has independent evidence improved on a comparable task? |

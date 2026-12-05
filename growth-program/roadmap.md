@@ -1,6 +1,6 @@
 # 24-Week Roadmap
 
-Use the [daily practice hub](../daily-practice/dist/index.html) and the [strategy](strategy.md). The hub has five missions per topic: understand, inspect, debug, code/explain, and prove/reflect. Use **System map** to connect terms, **Incident room** for guided fictional packets, and **At work** for sanitized tool-specific tasks, practical gates, and evidence records. Continue where you left off; the calendar does not advance you automatically.
+Use the [daily practice hub](../daily-practice/dist/index.html) and the [strategy](strategy.md). The hub has five missions per topic: understand, inspect, debug, code/explain, and prove/reflect. Use **System map** to connect terms, **Incident room** for guided fictional packets, and **Decision desk** for open-ended trade-offs, and **At work** for sanitized tool-specific tasks, practical gates, and evidence records. Continue where you left off; the calendar does not advance you automatically.
 
 ## Budget and prerequisites
 
@@ -46,6 +46,21 @@ Module IDs refer to [curriculum.md](curriculum.md). Its additional tools and lab
 A quiz establishes conceptual recall. Config/trace interpretation establishes reasoning. Operational claims need actual system work. A read-only packet is a useful fallback, but do not count it as an executed fix.
 
 The hub provides authored prompts and short checks. External labs remain on their providers' sites; manually record the exact exercise, evidence, assistance, and outcome. It does not provision infrastructure or automatically verify outside completion.
+
+## Cloud and distributed systems practicum
+
+Use the existing capstone service in a single mentor-prepared sandbox or local Kubernetes cluster. Practise with GCP terminology when it matches your team. Use the equivalent network, identity, and managed-service boundaries when your team uses AWS or Azure. Replace that week's ordinary lab with the practicum task.
+
+| Week | Advance the same service | Bring to review |
+|---|---|---|
+| 19 | Map private subnets, routes, egress, identity, and the OLTP → events → ClickHouse analytics path. Check the workload's actual egress and cloud API permissions in a sandbox or prepared lab. | An annotated route and identity map, one successful request, one scoped denial, and an analytics freshness check. [Cloud NAT](https://cloud.google.com/nat/docs/overview) · [GKE workload identity](https://cloud.google.com/kubernetes-engine/docs/how-to/workload-identity) |
+| 20 | Run a prepared replica-lag experiment. Compare a write-then-read flow against a stale read and a failed dependency. | Recorded observations and a client-visible guarantee under stated assumptions. |
+| 21 | Exercise worker redelivery and an old lease holder. Identify where fencing or a durable constraint actually applies. | A two-worker timeline and proof the protected side effect occurs once within the designed scope. |
+| 22 | Apply load to the service, compare intended and observed scaling, and calculate a recovery point, recovery time, and monthly cost range for two configurations. | Throughput, p95 latency and failure rate at the first bottleneck, step response under load, and cost assumptions. |
+| 23 | Review a small infrastructure-as-code plan. Explain the replacement/destruction risk, IAM scope, expected spend, migration ordering, and rollback owner. | A reviewed plan and ADR with measurable criteria for revisiting. [Terraform plan](https://developer.hashicorp.com/terraform/cli/commands/plan) |
+| 24 | Rehearse deployment, restore, or failover in a prepared environment under one unfamiliar fault. Validate a real operation and its effects before declaring recovery. | An observed practical gate with a recovery timeline, reconciled writes, and a verified teardown if resources were created. |
+
+Open [Checkout on call](../daily-practice/dist/guides/checkout-lab.html) in week 1 with a mentor or revisit it independently in week 10. The browser-based incident packets offer a quick first attempt and a place to rehearse the method.
 
 ## Keep the scope small
 

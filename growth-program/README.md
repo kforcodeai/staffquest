@@ -1,6 +1,6 @@
 # Becoming the Engineer People Turn To
 
-**Open the private [daily practice hub](https://staffquest-daily-practice.highlevel-0017.chatgpt.site).** The [apprenticeship strategy](strategy.md) explains the operating plan: existing resources, browser labs, six hours weekly, manual evidence tracking, and no custom lab platform.
+**Open the private [daily practice hub](https://staffquest-daily-practice.highlevel-0017.chatgpt.site).** The [apprenticeship strategy](strategy.md) explains the operating plan: prepared labs, six hours weekly, and evidence tracking in the notebook.
 
 Requirements: [growth-platform-engineer.md](../growth-platform-engineer.md). Prepared 5 December 2026.
 
@@ -23,11 +23,11 @@ One core objective per week is enough. The detailed modules are a reference menu
 | [strategy.md](strategy.md) | Main strategy, resource comparison, daily learning loop, operating model, and four-week pilot |
 | [roadmap.md](roadmap.md) | Weekly topics and progression into supervised ownership |
 | [competency-map.md](competency-map.md) | Skill map and scope-aware evidence levels |
-| [labs-and-capstone.md](labs-and-capstone.md) | Existing environments, practical exercise cards, and capstone |
+| [labs-and-capstone.md](labs-and-capstone.md) | Checkout on call, prepared environments, practical exercise cards, and capstone |
 | [assessment.md](assessment.md) | Baseline, gates, rubrics, retention, and program metrics |
 | [templates/learner-ledger.md](templates/learner-ledger.md) | Copyable manual progress tracker |
 | [interview-prep.md](interview-prep.md) | Coding, practical engineering, design, role targeting, and behavioral stories |
-| [patterns-and-decisions.md](patterns-and-decisions.md) | Production patterns, six decision exercises, and an ADR template |
+| [patterns-and-decisions.md](patterns-and-decisions.md) | Production patterns and an ADR template. Practise difficult choices in the [Decision desk](../daily-practice/dist/index.html#decisions). |
 | [curriculum.md](curriculum.md) | Detailed depth menu with mechanisms, failure modes, and resources |
 | [platform-map.md](platform-map.md) | Request, change, signal, and data journeys through a company's platform |
 | [glossary.md](glossary.md) | Terms, cloud equivalents, and operational meaning |

@@ -6,7 +6,7 @@ const source = name => fs.readFileSync(new URL('./dist/' + name, import.meta.url
 function setup(saved = null, unavailable = false) {
   const memory = new Map(saved ? [['staffquest.daily.v1', saved]] : []);
   const events = {}, downloads = [], blobs = [];
-  const element = () => ({innerHTML:'', textContent:'', value:'', dataset:{}, classList:{add(){},remove(){}}, addEventListener(){}, focus(){}, append(){}, remove(){}, click(){}});
+  const element = () => ({innerHTML:'', textContent:'', value:'', dataset:{}, classList:{add(){},remove(){}}, addEventListener(){}, focus(){}, scrollIntoView(){}, append(){}, remove(){}, click(){}});
   const app = element(); app.addEventListener = (name,fn) => {events[name]=fn;};
   const nodes = new Map([['app',app],['notice',element()],['main',element()],['import-file',element()]]);
   const storage = {getItem:k => {if(unavailable)throw Error('blocked');return memory.get(k)??null;},setItem:(k,v)=>{if(unavailable)throw Error('blocked');memory.set(k,v);}};
@@ -14,7 +14,7 @@ function setup(saved = null, unavailable = false) {
     document:{getElementById:id => nodes.get(id)||element(),querySelector:selector=>selector==='[data-save-label]'?element():selector==='.storage-banner'&&app.innerHTML.includes('storage-banner')?element():null,
       createElement:()=>({...element(),click(){downloads.push(this.download);}}),body:{append(){}}}};
   sandbox.window=sandbox; vm.createContext(sandbox);
-  for(const name of ['data.js','model.js','operations-data.js','workplace-data.js','operations.js'])vm.runInContext(source(name),sandbox);
+  for(const name of ['data.js','model.js','operations-data.js','workplace-data.js','decision-data.js','decisions.js','operations.js'])vm.runInContext(source(name),sandbox);
   const click=dataset=>events.click({target:{closest:()=>({dataset})}});
   const input=(field,value,type='text')=>events.input({target:{dataset:{field},value,type,checked:!!value}});
   return {sandbox,M:sandbox.SQModel,D:sandbox.SQ_DATA,app,memory,storage,events,downloads,blobs,click,input,boot:()=>vm.runInContext(source('app.js'),sandbox)};
@@ -84,7 +84,7 @@ test('all mission panels and primary views render without framework or network d
     h.click({day:String(day)});
     for(const step of ['learn','practice','check','log']){h.click({step});assert.ok(h.app.innerHTML.includes('step-panel'));}
   }
-  for(const view of ['roadmap','system','drills','workplace','progress','today']){h.click({view});assert.ok(h.app.innerHTML.includes('id="main"'));}
+  for(const view of ['roadmap','system','drills','decisions','workplace','progress','today']){h.click({view});assert.ok(h.app.innerHTML.includes('id="main"'));}
 });
 test('daily flow persists, escapes notebook content, completes and survives reload',()=>{
   const h=setup();h.boot();h.click({action:'learned'});h.click({action:'practiced'});
@@ -180,4 +180,67 @@ test('combined backup restores daily and workplace evidence atomically, and lega
   assert.equal(next.memory.get('staffquest.daily.v1'),beforeDaily);assert.equal(next.memory.get('staffquest.ops.v1'),beforeOps);
   await restore(JSON.stringify(backup.notebook));
   assert.equal(next.sandbox.SQOps.snapshot().fieldwork.w1.note,backup.operations.fieldwork.w1.note);
+});
+
+test('decision reviews open only after reasoning is recorded and backups retain the first attempt', async () => {
+  const h = setup();
+  const O = h.sandbox.SQOps;
+  h.boot();
+  h.click({view: 'decisions'});
+  h.click({judgmentCase: 'ambiguous-charge'});
+  assert.doesNotMatch(h.app.innerHTML, /Define the invariant|New constraint/);
+  h.click({judgment: 'submit'});
+  assert.match(h.app.innerHTML, /15 characters/);
+  const write = (field, value) => h.events.input({target: {dataset: {judgmentField: field}, value}});
+  const original = 'The provider could have accepted the request. <img src=x>';
+  write('diagnosis', original);
+  write('plan', 'Keep the operation pending and reconcile with the provider.');
+  write('tradeoff', 'An asynchronous contract needs a usable status endpoint.');
+  write('verification', 'Replay the same key and check that the provider charges once.');
+  write('assistance', 'docs');
+  assert.doesNotMatch(h.app.innerHTML, /Define the invariant/);
+  h.click({judgment: 'submit'});
+  assert.match(h.app.innerHTML, /Define the invariant/);
+  assert.match(h.app.innerHTML, /Return for a new constraint/);
+  assert.match(h.app.innerHTML, /&lt;img src=x&gt;/);
+  write('diagnosis', 'Attempted edit after reviewing the case.');
+  assert.equal(O.snapshot().decisions['ambiguous-charge'].first.diagnosis, original);
+  h.click({view: 'progress'});
+  assert.match(h.app.innerHTML, /1 first decision\(s\) recorded/);
+  h.click({action: 'export'});
+  h.click({action: 'journal'});
+  const backup = JSON.parse(await h.blobs[0].text());
+  assert.deepEqual(JSON.parse(JSON.stringify(O.parse(backup.operations))), backup.operations);
+  assert.match(await h.blobs[1].text(), /Assistance: Reference material/);
+
+  const {decisions, ...legacyOperations} = backup.operations;
+  assert.deepEqual(Object.keys(O.parse(legacyOperations).decisions), []);
+  const oldAttempt = decisions['ambiguous-charge'].first;
+  const variant = h.sandbox.SQ_DECISIONS.find(item => item.id === 'ambiguous-charge').variant;
+  const forged = {...oldAttempt};
+  assert.throws(() => O.parse({...backup.operations, decisions: {'ambiguous-charge': {first: oldAttempt, transfer: forged}}}));
+
+  const next = setup();
+  next.memory.set('staffquest.ops.v1', JSON.stringify(backup.operations));
+  vm.runInContext(source('operations.js'), next.sandbox);
+  next.boot();
+  next.click({view: 'decisions'});
+  next.click({judgmentCase: 'ambiguous-charge'});
+  assert.match(next.app.innerHTML, /Define the invariant/);
+  assert.doesNotMatch(next.app.innerHTML, /The provider’s lookup endpoint is unavailable/);
+
+  oldAttempt.submittedAt = '2000-01-01T00:00:00.000Z';
+  O.restore(backup.operations);
+  h.click({view: 'progress'});
+  assert.match(h.app.innerHTML, /1 changed constraint\(s\) due/);
+  h.click({view: 'decisions', openJudgment: 'ambiguous-charge'});
+  assert.ok(h.app.innerHTML.includes(variant.question));
+  assert.doesNotMatch(h.app.innerHTML, /Expert review of the changed constraint/);
+  for (const field of ['diagnosis', 'plan', 'tradeoff', 'verification']) {
+    write(field, 'The expired provider window makes resending unsafe without reconciliation.');
+  }
+  h.click({judgment: 'submit'});
+  assert.match(h.app.innerHTML, /Expert review of the changed constraint/);
+  assert.equal(O.snapshot().decisions['ambiguous-charge'].first.diagnosis, original);
+  assert.ok(O.parse(O.snapshot()).decisions['ambiguous-charge'].transfer.submittedAt);
 });

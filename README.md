@@ -1,6 +1,6 @@
 # StaffQuest · Daily Practice
 
-A simple daily notebook for becoming a dependable production engineer: read a short lesson, practise using an existing resource, check your understanding, and record what you learned.
+A production engineering apprenticeship for junior engineers. Build, debug, and operate services, then practise explaining the same work in interviews.
 
 **Open the private [StaffQuest daily hub](https://staffquest-daily-practice.highlevel-0017.chatgpt.site).** You can also open [daily-practice/dist/index.html](daily-practice/dist/index.html) directly in a browser. No npm install, backend, API key, build step, Docker, or cloud account is required.
 
@@ -11,11 +11,13 @@ A simple daily notebook for becoming a dependable production engineer: read a sh
 - Browser-local progress, JSON backup/restore, and a downloadable learning journal.
 - A connected platform explorer covering four journeys, 13 system stops, and searchable terminology.
 - Four fictional incident packets: routing, Redis memory, source-specific egress, and duplicate worker effects. Decisions require inspecting evidence; first choices and assistance remain in the record.
+- **[Checkout on call](daily-practice/dist/guides/checkout-lab.html)**, a runnable Node API and Redis lab with two fault variants and a correctness check.
+- **Decision desk**, six open-ended staff-level cases with expert reviews after submission and changed constraints after 14 days.
 - A sanitized 24-week workplace path with tool-specific tasks, expected evidence, mentor fault variants, and four practical gates. It uses technology-level context only.
 
-The website includes **System map**, **Incident room**, and **At work** alongside the daily missions. The hosted link above may show an earlier version until separately deployed. Open the local HTML to use the repository version. New backups include daily notes, simulation history, and workplace evidence; older daily-only backups remain supported. Export before changing browsers or origins.
+The website includes **System map**, **Incident room**, **Decision desk**, and **At work** alongside the daily missions. The hosted link above may show an earlier version until separately deployed. Open the local HTML to use the repository version. New backups include daily notes, incident history, decision practice, and workplace evidence. Older backups remain supported. Export before changing browsers or origins.
 
-Progress stays on the same browser/origin. Export regularly and import your backup to change devices. External providers run their own labs and may require accounts or paid access; the notebook does not run infrastructure or verify outside completion.
+Progress stays on the same browser/origin. Export regularly and import your backup to change devices. External providers may require an account. Checkout on call runs from a terminal with Node.js and Redis. Learners record outside exercise evidence in the notebook.
 
 ## Learning plan
 
@@ -31,6 +33,8 @@ The previous application's source folders and configs remain at your request. It
 
 Use the dependency-free checks with:
 
-    node --test daily-practice/checks.test.mjs
+    node --test daily-practice/*.test.mjs
+
+The local lab integration test also exercises both faults when Redis is installed.
 
 The curriculum and quizzes are learning aids, not evidence of staff-level production ownership or a hiring guarantee. Operational competence needs repeated practical evidence and reviewed work.

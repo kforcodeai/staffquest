@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cloud practicum · StaffQuest</title>
+  <link rel="stylesheet" href="../styles.css">
+</head>
+<body>
+  <header class="guide-top"><a href="../index.html#roadmap">Open StaffQuest</a><a href="index.html">Field manual</a></header>
+  <main class="guide">
+<h1>Cloud and distributed systems practicum</h1>
+<p>Use the existing capstone service in a single mentor-prepared sandbox or local Kubernetes cluster. Practise with GCP terminology when it matches your team. Use the equivalent network, identity, and managed-service boundaries when your team uses AWS or Azure. Replace that week's ordinary lab with the practicum task.</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th>Week</th>
+<th>Advance the same service</th>
+<th>Bring to review</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>19</td>
+<td>Map private subnets, routes, egress, identity, and the OLTP → events → ClickHouse analytics path. Check the workload's actual egress and cloud API permissions in a sandbox or prepared lab.</td>
+<td>An annotated route and identity map, one successful request, one scoped denial, and an analytics freshness check. <a href="https://cloud.google.com/nat/docs/overview">Cloud NAT</a> · <a href="https://cloud.google.com/kubernetes-engine/docs/how-to/workload-identity">GKE workload identity</a></td>
+</tr>
+<tr>
+<td>20</td>
+<td>Run a prepared replica-lag experiment. Compare a write-then-read flow against a stale read and a failed dependency.</td>
+<td>Recorded observations and a client-visible guarantee under stated assumptions.</td>
+</tr>
+<tr>
+<td>21</td>
+<td>Exercise worker redelivery and an old lease holder. Identify where fencing or a durable constraint actually applies.</td>
+<td>A two-worker timeline and proof the protected side effect occurs once within the designed scope.</td>
+</tr>
+<tr>
+<td>22</td>
+<td>Apply load to the service, compare intended and observed scaling, and calculate a recovery point, recovery time, and monthly cost range for two configurations.</td>
+<td>Throughput, p95 latency and failure rate at the first bottleneck, step response under load, and cost assumptions.</td>
+</tr>
+<tr>
+<td>23</td>
+<td>Review a small infrastructure-as-code plan. Explain the replacement/destruction risk, IAM scope, expected spend, migration ordering, and rollback owner.</td>
+<td>A reviewed plan and ADR with measurable criteria for revisiting. <a href="https://developer.hashicorp.com/terraform/cli/commands/plan">Terraform plan</a></td>
+</tr>
+<tr>
+<td>24</td>
+<td>Rehearse deployment, restore, or failover in a prepared environment under one unfamiliar fault. Validate a real operation and its effects before declaring recovery.</td>
+<td>An observed practical gate with a recovery timeline, reconciled writes, and a verified teardown if resources were created.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Open <a href="checkout-lab.html">Checkout on call</a> in week 1 with a mentor or revisit it independently in week 10. The browser-based incident packets offer a quick first attempt and a place to rehearse the method.</p>
+  </main>
+</body>
+</html>

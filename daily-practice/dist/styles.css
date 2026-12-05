@@ -13,3 +13,15 @@
 @media(max-width:720px){.nav{overflow-x:auto;flex-wrap:nowrap}.nav button{flex:0 0 auto}.nav .icon{display:none}.ops-columns,.ops-case-grid{grid-template-columns:1fr}.ops-rhythm{grid-template-columns:1fr 1fr}.ops-week summary{line-height:1.9}.ops-stop{flex-basis:42%}.ops-case-grid .card-body{padding:20px}.ops-tabs .btn{width:100%;justify-content:flex-start}}
 
 .ops-history{border-top:1px solid var(--line);padding:16px 0;margin-top:16px}.ops-history summary{cursor:pointer;font-weight:650}.ops-note{white-space:pre-wrap;overflow-wrap:anywhere}
+
+/* Decision practice */
+.judgment-stack{display:grid;gap:16px;margin-top:16px;max-width:850px}
+.judgment-stack>.callout{margin:0}
+.judgment-stack>.callout h2{margin:0}
+.judgment-brief li+li,.judgment-summary li+li{margin-top:8px}
+.judgment-card{display:flex;flex-direction:column}
+.judgment-card .actions{margin-top:auto;padding-top:8px}
+.judgment-review{border-top:4px solid var(--blue,#3159bc)}
+.judgment-review dt{font-weight:700}
+.judgment-review dd{margin:0 0 12px}
+.judgment-summary,.starter-lab{margin-bottom:24px}

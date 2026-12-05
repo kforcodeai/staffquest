@@ -1,5 +1,138 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Interview practice · StaffQuest</title><link rel="stylesheet" href="../styles.css"></head><body><header class="guide-top"><a href="../index.html">StaffQuest · Daily Practice</a><a href="index.html">Field manual</a></header><main class="guide"><p class="eyebrow muted">Production engineering / Field manual</p><details class="guide-toc"><summary>On this page</summary><a href="#four-strands">Four strands</a><a href="#coding-sequence">Coding sequence</a><a href="#practical-engineering-tasks">Practical engineering tasks</a><a href="#turn-each-mission-into-interview-material">Turn each mission into interview material</a><a href="#role-targeting-including-google-microsoft-anthropic-and-openai">Role targeting, including Google, Microsoft, Anthropic, and OpenAI</a><a href="#story-bank">Story bank</a><a href="#readiness-review-and-optional-application-sprint">Readiness review and optional application sprint</a></details><h1 id="interview-preparation-alongside-real-engineering">Interview Preparation Alongside Real Engineering</h1><p>Interview readiness is a parallel outcome, not a replacement for operating competence. Use the same mechanisms in practical tasks and interview explanations, while training coding separately. No program can guarantee hiring or convert junior experience into staff-level scope in six months.</p><h2 id="four-strands">Four strands</h2><div class="table-scroll"><table><tr><th>Strand</th><th>Weekly practice</th><th>Evidence</th></tr><tr><td>Coding fundamentals</td><td>60 minutes: one timed problem, tests/edge cases, explanation, review, later retry</td><td>Correct implementation, complexity reasoning, clear communication, recurring gaps</td></tr><tr><td>Practical engineering</td><td>Rotate into the 45-minute design slot: read unfamiliar code, reproduce a bug, patch, test</td><td>Actual changes and relevant checks, with assistance recorded</td></tr><tr><td>Systems/platform design</td><td>Other weeks&#x27; design slot: clarify constraints, estimate, choose, analyze failure, adapt</td><td>Coherent decision and handling of a changed constraint</td></tr><tr><td>Behavioral/ownership</td><td>Brief incident teach-back and periodic story review</td><td>Specific personal contribution, trade-off, evidence, outcome, learning</td></tr></table></div><p>Every fourth week, a 90-minute mock replaces the coding hour and mentor slot. Alternate coding/practical and design/behavioral focus; this is not a complete multi-round hiring loop every month. Six-week gates replace normal lab/incident work. The full weekly budget remains six hours.</p><h2 id="coding-sequence">Coding sequence</h2><ul><li><strong>Weeks 1–6:</strong> arrays/maps/sets, strings, two pointers, sliding windows, sorting, binary search, test construction.</li><li><strong>Weeks 7–12:</strong> stacks/queues, linked structures, trees, BFS/DFS, heaps, common graph reasoning.</li><li><strong>Weeks 13–18:</strong> mixed problems; recursion/backtracking and dynamic programming where target roles require them; work on observed weaknesses.</li><li><strong>Weeks 19–24:</strong> unseen mixed tasks, explaining constraints, implementation quality, and timed mock recovery after a mistake.</li></ul><p>Choose one language and one existing question source. Use worked examples only after an honest attempt, then retry later without the answer. Do not measure readiness by problem counts. One hour a week maintains a thread; learners starting far from the role&#x27;s coding bar will need a longer program or a separate, explicitly budgeted application sprint. Do not hide that extra time inside the foundation schedule.</p><h2 id="practical-engineering-tasks">Practical engineering tasks</h2><p>Reuse existing provider/repository exercises. Select one small task rather than building a new application:</p><ul><li>Read an unfamiliar endpoint, reproduce a bug, and add a targeted regression check.</li><li>Add validation and consistent error behavior while preserving a client contract.</li><li>Diagnose a retry/idempotency defect with concurrent or interrupted requests.</li><li>Implement a bounded worker pool or correct a queue acknowledgment bug in a prepared codebase.</li><li>Read a workflow/Jenkinsfile, explain an image/config change, and diagnose one failed step.</li><li>Review an API/schema change for compatibility and operational recovery.</li></ul><p>Score code clarity, correctness, tests, debugging method, and explanation. Do not force a data-structure puzzle rubric onto a production-debugging task.</p><h2 id="turn-each-mission-into-interview-material">Turn each mission into interview material</h2><div class="table-scroll"><table><tr><th>Actual skill</th><th>Short question</th><th>Deeper follow-up</th></tr><tr><td>DNS/TCP/TLS</td><td>“Walk through an HTTP request.”</td><td>“Why does it work from your laptop but time out from this pod?”</td></tr><tr><td>RSS/container memory</td><td>“How do you investigate an OOM?”</td><td>“Why can heap usage look normal when the container is killed?”</td></tr><tr><td>Redis pressure</td><td>“What do you inspect first?”</td><td>“What if eviction can remove idempotency state and the DB cannot absorb misses?”</td></tr><tr><td>DB pools</td><td>“Where is this request waiting?”</td><td>“What changes when replica count doubles?”</td></tr><tr><td>Idempotency</td><td>“What guarantee does this key provide?”</td><td>“Crash after the external side effect but before local completion—what now?”</td></tr><tr><td>Delivery</td><td>“How would you release this safely?”</td><td>“What if the old binary cannot read the new schema?”</td></tr><tr><td>Observability</td><td>“Which signal narrows this fault?”</td><td>“What if sampling or delayed telemetry hides the failing requests?”</td></tr><tr><td>Capacity</td><td>“How did you estimate headroom?”</td><td>“Which measurement would invalidate your plan?”</td></tr></table></div><p>Use a five-minute explanation first, then one changed constraint. Avoid memorized architecture diagrams with no failure model.</p><h2 id="role-targeting-including-google-microsoft-anthropic-and-openai">Role targeting, including Google, Microsoft, Anthropic, and OpenAI</h2><p>Choose <strong>a role and level</strong>, not just a company. Backend product engineering, SRE, platform, distributed infrastructure, inference, and research roles require different evidence. The foundation transfers across many engineering roles; GPU kernels, model research, and large-scale training require separate specialization.</p><p>For an application, select two or three current official job descriptions and make a small requirement-to-evidence table. Add the interview format and assistance rules from the recruiter or official preparation material. Do not assume a company&#x27;s process is constant across teams, levels, locations, or time.</p><p>Useful official starting points include <a href="https://careers.microsoft.com/v2/global/en/hiring-tips/technical-interviewing.html" target="_blank" rel="noopener noreferrer">Microsoft&#x27;s technical interviewing guidance</a>, <a href="https://www.anthropic.com/careers/jobs" target="_blank" rel="noopener noreferrer">Anthropic&#x27;s current roles</a>, and <a href="https://openai.com/careers/search/?q=infrastructure" target="_blank" rel="noopener noreferrer">OpenAI&#x27;s infrastructure role search</a>. Google publishes <a href="https://www.youtube.com/watch?v=we7ba0slWrc" target="_blank" rel="noopener noreferrer">technical interview preparation through its official careers channel</a>. Check the actual invitation and role before scheduling targeted mocks. These links were reviewed on 5 December 2026; this guide does not assert a fixed company interview loop.</p><pre><code>Target role / level / official posting / date checked:
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Interview preparation · StaffQuest</title>
+  <link rel="stylesheet" href="../styles.css">
+</head>
+<body>
+  <header class="guide-top"><a href="../index.html#today">Open StaffQuest</a><a href="index.html">Field manual</a></header>
+  <main class="guide">
+<h1>Interview Preparation Alongside Real Engineering</h1>
+<p>Interview readiness is a parallel outcome, not a replacement for operating competence. Use the same mechanisms in practical tasks and interview explanations, while training coding separately. No program can guarantee hiring or convert junior experience into staff-level scope in six months.</p>
+<h2>Four strands</h2>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th>Strand</th>
+<th>Weekly practice</th>
+<th>Evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Coding fundamentals</td>
+<td>60 minutes: one timed problem, tests/edge cases, explanation, review, later retry</td>
+<td>Correct implementation, complexity reasoning, clear communication, recurring gaps</td>
+</tr>
+<tr>
+<td>Practical engineering</td>
+<td>Rotate into the 45-minute design slot: read unfamiliar code, reproduce a bug, patch, test</td>
+<td>Actual changes and relevant checks, with assistance recorded</td>
+</tr>
+<tr>
+<td>Systems/platform design</td>
+<td>Other weeks' design slot: clarify constraints, estimate, choose, analyze failure, adapt</td>
+<td>Coherent decision and handling of a changed constraint</td>
+</tr>
+<tr>
+<td>Behavioral/ownership</td>
+<td>Brief incident teach-back and periodic story review</td>
+<td>Specific personal contribution, trade-off, evidence, outcome, learning</td>
+</tr>
+</tbody>
+</table></div>
+<p>Every fourth week, a 90-minute mock replaces the coding hour and mentor slot. Alternate coding/practical and design/behavioral focus; this is not a complete multi-round hiring loop every month. Six-week gates replace normal lab/incident work. The full weekly budget remains six hours.</p>
+<h2>Coding sequence</h2>
+<ul>
+<li><strong>Weeks 1–6:</strong> arrays/maps/sets, strings, two pointers, sliding windows, sorting, binary search, test construction.</li>
+<li><strong>Weeks 7–12:</strong> stacks/queues, linked structures, trees, BFS/DFS, heaps, common graph reasoning.</li>
+<li><strong>Weeks 13–18:</strong> mixed problems; recursion/backtracking and dynamic programming where target roles require them; work on observed weaknesses.</li>
+<li><strong>Weeks 19–24:</strong> unseen mixed tasks, explaining constraints, implementation quality, and timed mock recovery after a mistake.</li>
+</ul>
+<p>Choose one language and one existing question source. Use worked examples only after an honest attempt, then retry later without the answer. Do not measure readiness by problem counts. One hour a week maintains a thread; learners starting far from the role's coding bar will need a longer program or a separate, explicitly budgeted application sprint. Do not hide that extra time inside the foundation schedule.</p>
+<h2>Practical engineering tasks</h2>
+<p>Reuse existing provider/repository exercises. Select one small task rather than building a new application:</p>
+<ul>
+<li>Read an unfamiliar endpoint, reproduce a bug, and add a targeted regression check.</li>
+<li>Add validation and consistent error behavior while preserving a client contract.</li>
+<li>Diagnose a retry/idempotency defect with concurrent or interrupted requests.</li>
+<li>Implement a bounded worker pool or correct a queue acknowledgment bug in a prepared codebase.</li>
+<li>Read a workflow/Jenkinsfile, explain an image/config change, and diagnose one failed step.</li>
+<li>Review an API/schema change for compatibility and operational recovery.</li>
+</ul>
+<p>Score code clarity, correctness, tests, debugging method, and explanation. Do not force a data-structure puzzle rubric onto a production-debugging task.</p>
+<h2>Turn each mission into interview material</h2>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th>Actual skill</th>
+<th>Short question</th>
+<th>Deeper follow-up</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>DNS/TCP/TLS</td>
+<td>“Walk through an HTTP request.”</td>
+<td>“Why does it work from your laptop but time out from this pod?”</td>
+</tr>
+<tr>
+<td>RSS/container memory</td>
+<td>“How do you investigate an OOM?”</td>
+<td>“Why can heap usage look normal when the container is killed?”</td>
+</tr>
+<tr>
+<td>Redis pressure</td>
+<td>“What do you inspect first?”</td>
+<td>“What if eviction can remove idempotency state and the DB cannot absorb misses?”</td>
+</tr>
+<tr>
+<td>DB pools</td>
+<td>“Where is this request waiting?”</td>
+<td>“What changes when replica count doubles?”</td>
+</tr>
+<tr>
+<td>Idempotency</td>
+<td>“What guarantee does this key provide?”</td>
+<td>“Crash after the external side effect but before local completion—what now?”</td>
+</tr>
+<tr>
+<td>Delivery</td>
+<td>“How would you release this safely?”</td>
+<td>“What if the old binary cannot read the new schema?”</td>
+</tr>
+<tr>
+<td>Observability</td>
+<td>“Which signal narrows this fault?”</td>
+<td>“What if sampling or delayed telemetry hides the failing requests?”</td>
+</tr>
+<tr>
+<td>Capacity</td>
+<td>“How did you estimate headroom?”</td>
+<td>“Which measurement would invalidate your plan?”</td>
+</tr>
+</tbody>
+</table></div>
+<p>Use a five-minute explanation first, then one changed constraint. Avoid memorized architecture diagrams with no failure model.</p>
+<h2>Role targeting, including Google, Microsoft, Anthropic, and OpenAI</h2>
+<p>Choose <strong>a role and level</strong>, not just a company. Backend product engineering, SRE, platform, distributed infrastructure, inference, and research roles require different evidence. The foundation transfers across many engineering roles; GPU kernels, model research, and large-scale training require separate specialization.</p>
+<p>For an application, select two or three current official job descriptions and make a small requirement-to-evidence table. Add the interview format and assistance rules from the recruiter or official preparation material. Do not assume a company's process is constant across teams, levels, locations, or time.</p>
+<p>Useful official starting points include <a href="https://careers.microsoft.com/v2/global/en/hiring-tips/technical-interviewing.html">Microsoft's technical interviewing guidance</a>, <a href="https://www.anthropic.com/careers">Anthropic's hiring overview</a>, <a href="https://openai.com/interview-guide/">OpenAI's interview guide</a>, and <a href="https://blog.google/company-news/inside-google/life-at-google/google-engineer-shares-her-technical-interview-tips/">Google's technical interview tips</a>. Check the actual invitation and role before scheduling targeted mocks. These links were reviewed on 5 December 2026; this guide does not assert a fixed company interview loop.</p>
+<pre><code class="language-text">Target role / level / official posting / date checked:
 Requirement → my evidence → remaining gap:
 Interview format confirmed by:
 Allowed language, tools, documentation, AI assistance:
-Next role-specific mock:</code></pre><h2 id="story-bank">Story bank</h2><p>Aim for a small set of strong stories: an incident, a difficult bug, a reliability improvement, a design trade-off, an unsuccessful decision and correction, a cross-team disagreement, a delivery/migration, and helping someone else improve. These are prompts, not quotas that justify inventing experience.</p><p>Record context and stakes, personal responsibility, evidence, alternatives, decision, collaboration, outcome, and what changed afterward. Distinguish lab, shared project, and paid production work. Attribute team outcomes accurately and avoid sharing confidential incident/customer details in interviews.</p><h2 id="readiness-review-and-optional-application-sprint">Readiness review and optional application sprint</h2><p>Evaluate coding, practical work, design, and behavioral evidence separately on unseen role-relevant tasks. A reasonable internal check is two comparable mocks on different days, independent reasoning, working relevant solutions/checks, and clear handling of a changed constraint. Use actual role expectations; “two mediums in 45 minutes” is not a universal hiring standard.</p><p>If applications are near, agree on a 4–6 week sprint with explicit extra time or reduced elective scope. Add timed mocks and targeted gap practice while keeping one production drill for retention. A junior seeking an entry-level role should demonstrate strong fundamentals and truthful ownership; a staff candidate also needs evidence of sustained influence and results beyond their own implementation.</p><p class="footer">Reference material, not a completion checklist. Choose one relevant section and apply it. Check version-specific commands, flags, access, and behavior in the actual environment.</p></main></body></html>
+Next role-specific mock:
+</code></pre>
+<h2>Story bank</h2>
+<p>Aim for a small set of strong stories: an incident, a difficult bug, a reliability improvement, a design trade-off, an unsuccessful decision and correction, a cross-team disagreement, a delivery/migration, and helping someone else improve. These are prompts, not quotas that justify inventing experience.</p>
+<p>Record context and stakes, personal responsibility, evidence, alternatives, decision, collaboration, outcome, and what changed afterward. Distinguish lab, shared project, and paid production work. Attribute team outcomes accurately and avoid sharing confidential incident/customer details in interviews.</p>
+<h2>Readiness review and optional application sprint</h2>
+<p>Evaluate coding, practical work, design, and behavioral evidence separately on unseen role-relevant tasks. A reasonable internal check is two comparable mocks on different days, independent reasoning, working relevant solutions/checks, and clear handling of a changed constraint. Use actual role expectations; “two mediums in 45 minutes” is not a universal hiring standard.</p>
+<p>If applications are near, replace ordinary lessons with a 6–8 week sprint. Budget three hours for coding and review, 90 minutes for design mocks, one hour for debugging/domain practice, and 30 minutes for behavioral stories. Keep one production drill in the debugging hour. Use the <a href="../index.html#decisions">Decision desk</a> to practise a written trade-off, then explain it aloud with a new constraint.</p>
+<p>For junior roles, emphasize fundamentals, working code and tests, and examples from the scope you actually owned. Staff roles also require evidence of sustained cross-team influence and outcomes.</p>
+  </main>
+</body>
+</html>

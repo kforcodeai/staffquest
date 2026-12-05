@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Checkout on call · StaffQuest</title>
+  <link rel="stylesheet" href="../styles.css">
+</head>
+<body>
+  <header class="guide-top"><a href="../index.html#drills">StaffQuest incident room</a><a href="index.html">Field manual</a></header>
+  <main class="guide">
+    <h1>Checkout on call</h1>
+    <p class="muted">30–45 minutes · Week 1 with a mentor or Week 10 independently</p>
+    <div class="callout">
+      <strong>The page from Support</strong>
+      <p>“New orders are failing. Some customers who retry an earlier checkout still get a receipt. What can we safely tell them?”</p>
+    </div>
+    <h2>Start the lab</h2>
+    <p>Use macOS, Linux, or WSL with Node.js 22+, Redis 7+ on your PATH, and curl. The script starts its own Redis instance on a private Unix socket and an API on loopback. The terminal prints both addresses. All data is temporary and synthetic.</p>
+    <p><a class="btn primary" href="../labs/checkout-lab.mjs" download>Download the lab script</a></p>
+    <pre><code>node checkout-lab.mjs a</code></pre>
+    <p>For a paired or second session, have the mentor choose <code>a</code> or <code>b</code> and reveal the variant only after the learner finishes. Copy the three <code>export</code> lines into a second terminal. Use those lab addresses in the commands below.</p>
+
+    <h2>1. Establish the baseline</h2>
+    <p>Predict the response to a new order, a repeat with the same key and body, and a repeat with that key and a different SKU. Try all three and save the order ID and counts.</p>
+    <pre><code>checkout() {
+  curl -sS -i -X POST "$BASE/checkout" \
+    -H "idempotency-key: $1" -H 'Content-Type: application/json' \
+    --data "{\"sku\":\"$2\"}"
+}
+checkout lesson-baseline mug
+checkout lesson-baseline mug
+checkout lesson-baseline notebook
+curl -sS "$BASE/metrics"</code></pre>
+
+    <h2>2. Investigate after the page</h2>
+    <p>Press Enter in the lab terminal to start the incident. Try a fresh key and replay the baseline. Write down the scope, two plausible causes, and one observation that distinguishes them before opening the tool hints.</p>
+    <pre><code>checkout lesson-recovery notebook
+checkout lesson-baseline mug
+curl -sS "$BASE/healthz"
+curl -sS "$BASE/metrics"</code></pre>
+    <p>Match the failing response’s request ID to the API log. Trace <code>client → HTTP listener → checkout → Redis socket → order write</code>. Decide which hop you can prove is healthy, which evidence is absent, and what you would tell Support now.</p>
+    <details>
+      <summary>Tool hints</summary>
+      <p>Compare the HTTP counters, Redis reachability, and the state of its process. Cancel a Redis command if it hangs. A healthy process endpoint only establishes that the API process responds to that route.</p>
+      <pre><code>redis-cli -s "$REDIS_SOCKET" PING
+redis-cli -s "$REDIS_SOCKET" INFO memory
+redis-cli -s "$REDIS_SOCKET" INFO stats
+redis-cli -s "$REDIS_SOCKET" CONFIG GET maxmemory-policy
+redis-cli -s "$REDIS_SOCKET" --scan
+ps -p "$LAB_REDIS_PID" -o pid,state,rss,command</code></pre>
+      <p>In this lab, <code>cache:warm:*</code> are replaceable catalog entries. <code>orders:demo:*</code> are the order records and their replay history. If you can reach Redis, compare a sampled key’s <code>TTL</code> and <code>MEMORY USAGE</code> with its function before changing it.</p>
+    </details>
+
+    <h2>3. Mitigate and prove recovery</h2>
+    <p>Write the smallest justified change and when you would reverse or stop it. Apply it to the lab. Test the incident key, replay it, and test the original order again. Confirm the same order ID on each replay and one new effect for a fresh successful order. The counters are cumulative. Compare increments across the test.</p>
+    <pre><code>checkout lesson-recovery notebook
+checkout lesson-recovery notebook
+checkout lesson-baseline mug
+curl -sS "$BASE/metrics"</code></pre>
+    <p>Save a short debrief in StaffQuest with the symptom, deciding observation, scoped change, verification, and assistance used. Explain how you would protect order correctness if Redis were only a cache in a real service. Stop the lab with Ctrl+C in the first terminal.</p>
+    <details>
+      <summary>Expert notes after your attempt</summary>
+      <h3>Variant A</h3>
+      <p>Redis answers reads and logs an out-of-memory write rejection. Check <code>used_memory</code>, <code>maxmemory</code>, the policy, and fixture ownership. The synthetic warmer has already stopped adding keys. If you verified the cache keys, delete a bounded set and recheck memory and a new order. Under Bash or Zsh this removes 24 disposable fixtures from this lab:</p>
+      <pre><code>redis-cli -s "$REDIS_SOCKET" DEL cache:warm:{0..23}</code></pre>
+      <p>Trade off selective cleanup against a temporary capacity increase. Preserve the order records and quantify what a cache miss would do to a real origin before clearing cache.</p>
+      <h3>Variant B</h3>
+      <p>The API listens and the Redis process exists, but Redis commands time out. A stopped state in <code>ps</code> establishes why this lab’s Redis cannot respond. Resume the verified lab process and check that both new orders and old receipts work:</p>
+      <pre><code>kill -CONT "$LAB_REDIS_PID"</code></pre>
+      <p>Both faults can show a 503. A fresh key and a replay narrow what is broken. Use the request ID, process state, and Redis signals to distinguish them. In this exercise the order and deduplication record are one atomic Redis write. A real service should define its durable order invariant separately from disposable cache state.</p>
+    </details>
+    <h2>Change the API in week 8</h2>
+    <p>Add a read-only status endpoint for a checkout attempt, scoped to the same demo account as the POST. Define how clients distinguish a missing order, a dependency failure, and a completed order. Write checks for those three states, a mismatched payload, and concurrent duplicates. Review how the contract would change if a payment provider could commit before the API received its response.</p>
+    <p class="guide-resource"><a href="../index.html#decisions">Compare the Redis decision case</a> · <a href="https://redis.io/docs/latest/develop/reference/eviction/" target="_blank" rel="noopener noreferrer">Redis eviction documentation</a></p>
+  </main>
+</body>
+</html>

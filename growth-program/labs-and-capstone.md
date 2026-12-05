@@ -1,13 +1,14 @@
 # Labs and Capstone
 
-**Every lab runs on something that already exists:**
+**Use a prepared environment for each exercise:**
+- [Checkout on call](../daily-practice/dist/guides/checkout-lab.html), a small local Node API with Redis and two injected faults;
 - the OpenTelemetry demo;
 - a local kind cluster;
 - SadServers, iximiuz Labs, Killercoda;
 - Gossip Glomers;
 - vendor tutorials.
 
-We write configuration, pipelines, runbooks and small exercises, not applications.
+Have learners write configuration, pipelines, runbooks, and focused patches to a working application. Introduce a tested behavior change in week 8 and carry it into a capstone where feasible.
 
 Weekly labs are listed in [roadmap.md](roadmap.md). This file covers:
 - how to run them so they build judgment, not just familiarity;
@@ -47,7 +48,7 @@ Real incidents arrive vague. Labs get vaguer as the program goes on, so learners
 
 ## The shared environment
 
-One local setup, used from week 1 to the capstone.
+A mentor can prepare the OpenTelemetry demo for connected labs and the capstone. Keep the early exercises on the local checkout lab or a prepared browser environment when that starts faster.
 
 | Item | Requirement |
 |---|---|
@@ -73,7 +74,7 @@ One card per week. For each:
 
 | Wk | Goal | Ambiguity twist | Evidence | Done when |
 |---|---|---|---|---|
-| 1 | Linux process, memory and disk triage | SadServers scenarios are timed and give a symptom only | Commands used and why, for each scenario | Two scenarios solved without hints; RSS versus heap explained for one demo service |
+| 1 | Linux process and API triage | Checkout on call gives a symptom before the lab fault is known. Use a prepared SadServers exercise if needed. | Impact, one distinguishing observation, one recovery check | One verified operation and an explanation of what the evidence ruled out |
 | 2 | Network debugging from the client side | `paymentUnreachable` turned on without saying which flag; is it DNS, refused, or a timeout? | `curl -w` breakdowns, `dig` output, the deciding observation | The failure class named from evidence before looking at the flag UI |
 | 3 | Following one request through metrics, traces and logs | A slow checkout from `imageSlowLoad` or `adManualGc`; the host doesn't say which | Trace screenshot with the slow span; three PromQL queries | Slow component named, with the trace and the metric that confirm it |
 | 4 | Containers from the inside | `adHighCpu` with a CPU limit set; the learner must find throttling, not just "high CPU" | `cpu.stat` before and after; image layer analysis | Throttling ratio shown in PromQL and from cgroup files |
@@ -87,7 +88,7 @@ One card per week. For each:
 | 7 | Service anatomy (NestJS) | Errors during rolling restarts under load: is it shutdown, readiness, or both? | Before and after error counts during `kubectl rollout restart` with load running | Zero errors during a rolling restart under load |
 | 8 | Idempotency and retries | The exercise below has unstated edge cases (same key with a different body; concurrent duplicates) | Tests, including a concurrency test | All edge-case tests pass; retry policy written down |
 | 9 | Postgres in production | `productCatalogLockContention` turned on, plus a red-herring deploy | `pg_stat_activity` and blocking-chain output | Blocking chain found; the deploy correctly ruled out |
-| 10 | Redis operations | `valkeyMemoryPressure`; the learner decides what to remove and must justify it | `INFO memory` and `INFO stats` before and after; key analysis | Root cause stated in Redis terms (policy, TTLs, big keys) |
+| 10 | Redis operations | Checkout on call variant A or `valkeyMemoryPressure`; the learner compares pressure with reachability and verifies key semantics | `INFO memory` and `INFO stats` before and after; scoped change; replay check | Root cause in Redis terms and customer recovery with correctness verified |
 | 11 | Async systems | `kafkaQueueProblems`: lag, duplicates, or both? | Consumer lag numbers; duplicate evidence | Explains why duplicates happen and what the consumer needs |
 | 12 | Load and capacity | Find the first bottleneck; nobody says where it is | Load-test results; the saturating resource named, with a graph | Capacity stated as a number of requests per second, with the bottleneck and the next one |
 
