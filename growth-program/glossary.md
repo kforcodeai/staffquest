@@ -58,7 +58,7 @@ GCP is the primary environment for this program. Use this table to translate. Fu
 
 | Term | What it is | You meet it when | How it goes wrong |
 |---|---|---|---|
-| IP address / subnet / CIDR | An address; a range of addresses; range notation (`10.0.0.0/16` contains 65,536 addresses) | Network design, GKE pod and service ranges | Ranges too small (pods run out of IPs); overlapping ranges block peering |
+| IP address / subnet / CIDR | An address; a range of addresses; range notation (`192.0.2.0/24` contains 256 addresses) | Network design, GKE pod and service ranges | Ranges too small (pods run out of IPs); overlapping ranges block peering |
 | Port | A 16-bit number identifying an endpoint on a host: 443 HTTPS, 5432 Postgres, 6379 Redis | Firewalls, Services, `ss -tlnp` | Wrong port in a Service; port already in use; ephemeral ports exhausted (F23) |
 | TCP / UDP | TCP: reliable, ordered connection with a handshake. UDP: individual datagrams, no connection. | Almost everything is TCP; DNS and QUIC use UDP | TCP connect hangs without a timeout; resets (F22) |
 | HTTP/1.1, HTTP/2, HTTP/3 | 1.1: one request at a time per connection. 2: many multiplexed streams on one TCP connection. 3: over QUIC (UDP). | gRPC (HTTP/2), load balancer settings | HTTP/2 multiplexing breaks per-connection load balancing (all requests stick to one backend) |

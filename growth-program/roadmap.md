@@ -1,6 +1,6 @@
 # 24-Week Roadmap
 
-Use the [daily practice hub](../daily-practice/dist/index.html) and the [strategy](strategy.md). The hub has five missions per topic: understand, inspect, debug, decide, and prove/reflect. Continue where you left off; the calendar does not advance you automatically.
+Use the [daily practice hub](../daily-practice/dist/index.html) and the [strategy](strategy.md). The hub has five missions per topic: understand, inspect, debug, code/explain, and prove/reflect. Use **System map** to connect terms, **Incident room** for guided fictional packets, and **At work** for sanitized tool-specific tasks, practical gates, and evidence records. Continue where you left off; the calendar does not advance you automatically.
 
 ## Budget and prerequisites
 
@@ -23,7 +23,7 @@ Module IDs refer to [curriculum.md](curriculum.md). Its additional tools and lab
 | **Gate 1** | Process/network/workload investigation | Unseen fault and recovered customer request |
 | 7 · M07 | API contracts and maintainable services | Review one endpoint, authorization boundary, compatibility edge, and test |
 | 8 · M08 | Timeouts, retries, idempotency | Check concurrent duplicates and ambiguous completion |
-| 9 · M09 | DB pools, locks, query plans | Identify the wait and verify a proportionate mitigation |
+| 9 · M09 | MongoDB/Firestore behavior, DB pools, contention, query plans; SQL comparison | Identify the engine-specific wait and verify a proportionate mitigation |
 | 10 · M10 | Redis memory, TTLs, eviction, fallback | Connect key semantics, memory evidence, and origin capacity |
 | 11 · M11 | Workers, acknowledgments, outbox, DLQ | Show a duplicate/loss window and bounded recovery policy |
 | 12 · M12 | Profiling, load, useful throughput | A measured bottleneck and a prediction checked against results |

@@ -197,7 +197,7 @@ mtr -rwc 50 example.com        # path and loss per hop
 ### tcpdump
 
 ```bash
-tcpdump -i any -nn host 10.0.3.7 and port 5432
+tcpdump -i any -nn host 192.0.2.7 and port 5432
 tcpdump -i any -nn 'tcp[tcpflags] & (tcp-rst) != 0'     # only resets
 tcpdump -i any -nn -w /tmp/cap.pcap port 443             # save for Wireshark
 ```

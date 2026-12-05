@@ -252,6 +252,10 @@ Tags show which area of the [time allocation](README.md#where-the-time-goes) eac
 
 **Problem:** "The endpoint was fine last month. Now it takes 4 seconds, and the database CPU is at 90%."
 
+Start with the engine used by the exercise. For **MongoDB**, inspect connection checkout waits, pool counts per client/server, query plans, index selectivity, and the scope of atomic writes/transactions. For **Firestore**, inspect document contention, transaction retry behavior, index/query constraints, and how a retrying transaction callback handles side effects. Record the version, topology, and actual SDK settings. The PostgreSQL mechanisms below are an optional comparison; they do not describe every database.
+
+Use [MongoDB Node.js connection pools](https://www.mongodb.com/docs/drivers/node/current/connect/connection-options/connection-pools/) and [Firestore transactions](https://firebase.google.com/docs/firestore/manage-data/transactions) for those paths. A useful cross-engine experiment separates admission/pool wait, execution/contention, and network time before changing concurrency.
+
 **Learn**
 - **Storage and indexes:** B-tree indexes, composite indexes (column order), covering indexes, `EXPLAIN (ANALYZE, BUFFERS)`, the write-ahead log.
 - **MVCC:** vacuum, bloat, and why long transactions hurt.
@@ -259,8 +263,8 @@ Tags show which area of the [time allocation](README.md#where-the-time-goes) eac
   - Isolation levels: Read Committed is the Postgres default. It still allows lost updates and write skew.
   - `SELECT … FOR UPDATE`, and `SKIP LOCKED` for job queues.
   - Locks and deadlocks.
-  - Schema changes take `ACCESS EXCLUSIVE` locks, so use `lock_timeout`.
-- **Connections:** one process per connection; the default `max_connections` is 100; pods × pool size must fit the budget; PgBouncer.
+  - Some PostgreSQL schema operations request strong locks; inspect the exact operation and choose a bounded `lock_timeout` where appropriate.
+- **Connections (PostgreSQL):** backend processes and connection limits; pods × pool size must fit the measured shared budget; evaluate PgBouncer where appropriate. Other drivers/topologies can maintain multiple pools per process.
 - **Schema evolution:** `CREATE INDEX CONCURRENTLY`; nullable column, then batched backfill; expand and contract.
 - **Replication:** read replicas and lag, read-your-writes, failover. Integer primary key overflow at 2,147,483,647.
 

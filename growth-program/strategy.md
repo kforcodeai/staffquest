@@ -4,6 +4,8 @@ Prepared 5 December 2026 from [your requirements](../growth-platform-engineer.md
 
 **Build a teaching practice around existing resources.** Use the [static daily notebook](../daily-practice/dist/index.html) for lessons, links, short checks, and manual progress. Existing providers run the labs. No backend, cloud orchestration, embedded terminal, container runner, or automatic provisioning is needed.
 
+The hub includes a connected platform explorer, four fictional incident packets, and a sanitized workplace path. Technology choices reflect the relevant tool families: Node.js/NestJS, Kubernetes/Helm, Jenkins/GitHub Actions, Redis, MongoDB/Firestore, Pub/Sub, ClickHouse, Prometheus/OpenTelemetry, Istio, and secret management. It contains no company source, service names, repository paths, infrastructure identifiers, or real incident details. The source shows integration patterns, not proof of live network topology or operational policy. See [the review](../docs/learning-review.md) for changes and limits.
+
 The objective is to become the engineer people turn to when production fails, architecture needs improvement, or a difficult technical decision needs to be made. Six months can establish a strong foundation; staff-level scope, trust, and judgment require sustained work with real systems and other teams. Interview preparation runs throughout, without treating course completion as a hiring prediction.
 
 ## 1. The minimum setup

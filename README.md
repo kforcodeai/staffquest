@@ -9,6 +9,11 @@ A simple daily notebook for becoming a dependable production engineer: read a sh
 - Short concept checks with explanations and first-attempt history.
 - Manual notes, exercise/evidence references, time, practice type, and assistance.
 - Browser-local progress, JSON backup/restore, and a downloadable learning journal.
+- A connected platform explorer covering four journeys, 13 system stops, and searchable terminology.
+- Four fictional incident packets: routing, Redis memory, source-specific egress, and duplicate worker effects. Decisions require inspecting evidence; first choices and assistance remain in the record.
+- A sanitized 24-week workplace path with tool-specific tasks, expected evidence, mentor fault variants, and four practical gates. It uses technology-level context only.
+
+The website includes **System map**, **Incident room**, and **At work** alongside the daily missions. The hosted link above may show an earlier version until separately deployed. Open the local HTML to use the repository version. New backups include daily notes, simulation history, and workplace evidence; older daily-only backups remain supported. Export before changing browsers or origins.
 
 Progress stays on the same browser/origin. Export regularly and import your backup to change devices. External providers run their own labs and may require accounts or paid access; the notebook does not run infrastructure or verify outside completion.
 
@@ -16,7 +21,7 @@ Progress stays on the same browser/origin. Export regularly and import your back
 
 Start with [the strategy](growth-program/strategy.md), [weekly roadmap](growth-program/roadmap.md), and [program index](growth-program/README.md). Supporting material covers the platform map, glossary, failure field guide, practical exercises, decisions, assessments, and interview preparation.
 
-Source requirements: [growth-platform-engineer.md](growth-platform-engineer.md). The two video transcripts remain available as reference material.
+Source requirements: [growth-platform-engineer.md](growth-platform-engineer.md). The two video transcripts remain available as reference material. Read the [review and improvement plan](docs/learning-review.md) for the current assessment, scope, and rollout decisions.
 
 ## Files
 

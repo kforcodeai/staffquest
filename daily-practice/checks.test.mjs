@@ -5,19 +5,19 @@ import vm from 'node:vm';
 const source = name => fs.readFileSync(new URL('./dist/' + name, import.meta.url), 'utf8');
 function setup(saved = null, unavailable = false) {
   const memory = new Map(saved ? [['staffquest.daily.v1', saved]] : []);
-  const events = {}, downloads = [];
+  const events = {}, downloads = [], blobs = [];
   const element = () => ({innerHTML:'', textContent:'', value:'', dataset:{}, classList:{add(){},remove(){}}, addEventListener(){}, focus(){}, append(){}, remove(){}, click(){}});
   const app = element(); app.addEventListener = (name,fn) => {events[name]=fn;};
   const nodes = new Map([['app',app],['notice',element()],['main',element()],['import-file',element()]]);
   const storage = {getItem:k => {if(unavailable)throw Error('blocked');return memory.get(k)??null;},setItem:(k,v)=>{if(unavailable)throw Error('blocked');memory.set(k,v);}};
-  const sandbox = {console, Date, JSON, Blob, URL:{createObjectURL:()=> 'blob:test',revokeObjectURL(){}}, setTimeout:()=>1,clearTimeout(){}, localStorage:storage, location:{hash:''},scrollTo(){},confirm:()=>true,addEventListener(){},
+  const sandbox = {console, Date, JSON, Blob, URL:{createObjectURL:blob=>{blobs.push(blob);return 'blob:test';},revokeObjectURL(){}}, setTimeout:()=>1,clearTimeout(){}, localStorage:storage, location:{hash:''},scrollTo(){},confirm:()=>true,addEventListener(){},
     document:{getElementById:id => nodes.get(id)||element(),querySelector:selector=>selector==='[data-save-label]'?element():selector==='.storage-banner'&&app.innerHTML.includes('storage-banner')?element():null,
       createElement:()=>({...element(),click(){downloads.push(this.download);}}),body:{append(){}}}};
   sandbox.window=sandbox; vm.createContext(sandbox);
-  for(const name of ['data.js','model.js'])vm.runInContext(source(name),sandbox);
+  for(const name of ['data.js','model.js','operations-data.js','workplace-data.js','operations.js'])vm.runInContext(source(name),sandbox);
   const click=dataset=>events.click({target:{closest:()=>({dataset})}});
   const input=(field,value,type='text')=>events.input({target:{dataset:{field},value,type,checked:!!value}});
-  return {sandbox,M:sandbox.SQModel,D:sandbox.SQ_DATA,app,memory,storage,events,downloads,click,input,boot:()=>vm.runInContext(source('app.js'),sandbox)};
+  return {sandbox,M:sandbox.SQModel,D:sandbox.SQ_DATA,app,memory,storage,events,downloads,blobs,click,input,boot:()=>vm.runInContext(source('app.js'),sandbox)};
 }
 test('curriculum covers 24 topics, 120 missions and 48 explained questions',()=>{
   const {M,D}=setup(); assert.equal(D.units.length,24); assert.equal(M.TOTAL,120);
@@ -84,7 +84,7 @@ test('all mission panels and primary views render without framework or network d
     h.click({day:String(day)});
     for(const step of ['learn','practice','check','log']){h.click({step});assert.ok(h.app.innerHTML.includes('step-panel'));}
   }
-  for(const view of ['roadmap','progress','today']){h.click({view});assert.ok(h.app.innerHTML.includes('id="main"'));}
+  for(const view of ['roadmap','system','drills','workplace','progress','today']){h.click({view});assert.ok(h.app.innerHTML.includes('id="main"'));}
 });
 test('daily flow persists, escapes notebook content, completes and survives reload',()=>{
   const h=setup();h.boot();h.click({action:'learned'});h.click({action:'practiced'});
@@ -100,4 +100,84 @@ test('daily flow persists, escapes notebook content, completes and survives relo
 test('corrupt stored data is not overwritten on boot or subsequent edits',()=>{
   const h=setup('{not-valid');h.boot();h.click({step:'log'});h.input('notes','A new note in memory.');
   assert.equal(h.memory.get('staffquest.daily.v1'),'{not-valid');assert.match(h.app.innerHTML,/could not be read/);
+});
+
+test('incident decisions require inspected evidence and preserve first mistakes through completion',()=>{
+  const h=setup();h.boot();h.click({view:'drills'});h.click({case:'routing'});
+  h.click({decision:'1'});
+  assert.equal(h.sandbox.SQOps.snapshot().runs[0].answers.length,0);
+  assert.match(h.app.innerHTML,/Inspect the relevant evidence first/);
+  h.click({clue:'impact'});h.click({clue:'endpoints'});
+  h.click({decision:'0'});h.click({decision:'1'});
+  let r=h.sandbox.SQOps.snapshot().runs[0];
+  assert.equal(r.answers[0].first,0);assert.equal(r.answers[0].latest,1);assert.equal(r.answers[0].attempts,2);
+  h.click({clue:'diff'});h.click({decision:'0'});h.click({decision:'2'});
+  h.click({ops:'complete'});assert.equal(h.sandbox.SQOps.snapshot().runs[0].completedAt,null);
+  h.sandbox.SQOps.input({id:'incident-note',value:'The selector selected no pods. Restore its intended mapping, then verify endpoints and repeated checkout success.',dataset:{}});
+  h.click({ops:'complete'});r=h.sandbox.SQOps.snapshot().runs[0];
+  assert.ok(r.completedAt);assert.match(h.app.innerHTML,/2\/3 first decisions supported/);
+  const O=h.sandbox.SQOps;
+  assert.equal(JSON.stringify(O.parse(O.snapshot())),JSON.stringify(O.snapshot()));
+  assert.equal(O.due(Date.parse(r.completedAt)+8*86400000).length,1);
+});
+
+test('every incident can be completed from its packet; retries and hints are not independent operational evidence',()=>{
+  const h=setup();h.boot();h.click({view:'drills'});
+  for(const c of h.sandbox.SQ_OPS_DATA.cases){
+    h.click({case:c.id});for(const clue of c.clues)h.click({clue:clue.id});
+    h.click({ops:'hint'});
+    for(const stage of c.stages)h.click({decision:String(stage.correct)});
+    h.sandbox.SQOps.input({id:'incident-note',value:'Packet evidence supported a scoped change, customer verification, and a follow-up experiment in a real lab.',dataset:{}});
+    h.click({ops:'complete'});assert.match(h.app.innerHTML,/thinking prompts used/);
+    h.click({ops:'back'});
+  }
+  assert.equal(h.sandbox.SQOps.snapshot().runs.filter(r=>r.completedAt).length,4);
+});
+
+test('operations imports reject impossible progress and unsafe fields before restoring',()=>{
+  const h=setup(),O=h.sandbox.SQOps;
+  for(const value of [null,{}, {...O.blank(),runs:[null]}, {...O.blank(),fieldwork:{w25:{}}}])assert.throws(()=>O.parse(value));
+  const impossible={caseId:'routing',startedAt:new Date().toISOString(),completedAt:new Date().toISOString(),note:'A long enough note is not sufficient proof of completed decisions.',hinted:false,opened:[],answers:[]};
+  assert.throws(()=>O.restore({...O.blank(),runs:[impossible]}));
+  assert.equal(O.snapshot().runs.length,0);
+});
+
+test('platform navigation, term lookup, and workplace evidence remain escaped and export together',()=>{
+  const h=setup();h.boot();h.click({view:'system'});
+  h.click({journey:'event'});assert.match(h.app.innerHTML,/transaction reaches analytics/);
+  h.click({term:'egress'});assert.match(h.app.innerHTML,/VPC, egress/);
+  h.sandbox.SQOps.input({id:'term-search',value:'NAT',dataset:{}});
+  h.click({view:'workplace'});assert.match(h.app.innerHTML,/Week 24/);
+  h.sandbox.SQOps.input({id:'work-note-0',value:'Literal <script> text; describe observations without internal identifiers.',dataset:{work:'1',workField:'note'}});
+  h.click({view:'workplace'});assert.match(h.app.innerHTML,/&lt;script&gt;/);
+  assert.ok(!h.app.innerHTML.includes('Literal <script>'));
+  assert.ok(h.memory.has('staffquest.ops.v1'));
+  h.click({action:'export'});assert.equal(h.downloads.length,1);
+});
+
+test('operations storage failures preserve corrupt data and render a recovery route',()=>{
+  const h=setup();h.memory.set('staffquest.ops.v1','{corrupt');h.boot();
+  // Operations loads before boot, so use a fresh isolated context to exercise its failed read.
+  vm.runInContext(source('operations.js'),h.sandbox);h.click({view:'drills'});
+  assert.match(h.app.innerHTML,/not been overwritten/);
+  h.click({case:'redis'});h.click({clue:'memory'});
+  assert.equal(h.memory.get('staffquest.ops.v1'),'{corrupt');
+});
+
+test('combined backup restores daily and workplace evidence atomically, and legacy backups remain supported',async()=>{
+  const h=setup();h.boot();h.input('notes','Daily note retained through the combined backup.');
+  h.sandbox.SQOps.input({id:'work-note-0',value:'A generic pool-wait observation with no internal details.',dataset:{work:'1',workField:'note'}});
+  h.click({action:'export'});
+  const backup=JSON.parse(await h.blobs[0].text());
+  assert.equal(backup.version,2);assert.equal(backup.operations.fieldwork.w1.note,'A generic pool-wait observation with no internal details.');
+  const next=setup();next.boot();
+  const restore=raw=>next.events.change({target:{id:'import-file',dataset:{},files:[{size:raw.length,text:async()=>raw}],value:''}});
+  await restore(JSON.stringify(backup));
+  assert.equal(next.sandbox.SQOps.snapshot().fieldwork.w1.note,backup.operations.fieldwork.w1.note);
+  assert.equal(JSON.parse(next.memory.get('staffquest.daily.v1')).entries.d0.notes,backup.notebook.entries.d0.notes);
+  const beforeDaily=next.memory.get('staffquest.daily.v1'),beforeOps=next.memory.get('staffquest.ops.v1');
+  await restore(JSON.stringify({...backup,operations:{invalid:true}}));
+  assert.equal(next.memory.get('staffquest.daily.v1'),beforeDaily);assert.equal(next.memory.get('staffquest.ops.v1'),beforeOps);
+  await restore(JSON.stringify(backup.notebook));
+  assert.equal(next.sandbox.SQOps.snapshot().fieldwork.w1.note,backup.operations.fieldwork.w1.note);
 });
