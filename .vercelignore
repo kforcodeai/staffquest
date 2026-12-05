@@ -1,0 +1,17 @@
+# Deploy only the static hub in daily-practice/dist. Everything else stays in git.
+/*.md
+/You are a Principal*
+/src
+/content
+/tests
+/growth-program
+/docs
+/work
+/dist
+/tsconfig.json
+/vite.config.ts
+/.env*
+/daily-practice/*.test.mjs
+/daily-practice/drafts
+/daily-practice/.openai
+/daily-practice/.git

@@ -102,3 +102,68 @@ The learner must commit before the analysis opens. That means a choice or arrang
 **Momentum.** Progress shows a practice rank (Intern → Principal) computed from XP, a daily streak, and 14 badges. XP sources: missions 20, first-try recall 5, incident packets 40, decisions 50, mindset reps 30–50. Ranks count reps only. They are not a job level and don’t replace reviewed work. The page says so.
 
 **Data.** Mindset attempts are stored in `staffquest.mindset.v1`, included in the combined backup (`mindset` key, optional so older backups still import), validated strictly on import, and added to the learning journal. Tests: `daily-practice/mindset.test.mjs`.
+
+## Engagement review: on-call simulator, daily loop and theme (5 December 2026, evening)
+
+**Findings.**
+
+1. The content was broad and accurate, but practice stopped at reading and choosing. Learners never typed a command or read raw `kubectl`, `redis-cli` or `psql` output inside the app. Those are the moments that build on-call instinct.
+2. Ten flat navigation items and two competing heroes on Today left no single obvious next step.
+3. The visual design was clean but generic, with nothing that felt like the work itself.
+4. Interview transfer was present but separate from practice.
+
+**Changes.**
+
+| Problem | Change | What the learner now produces |
+|---|---|---|
+| No hands-on terminal practice in the app | **On-call simulator** (`#oncall`): 8 shifts (2 starter, 3 core, 3 advanced) with a terminal that matches real commands and returns realistic output. Commands cost simulated minutes while a customer-impact counter runs. A disk-full countdown turns into impact if ignored. | A timeline of commands, a mitigation time against par, a root-cause pick, a prevention pick and a written status update |
+| Juniors reach for actions that feel productive | Each shift has tempting moves with modelled second-order effects: `FLUSHALL` (thundering herd), `DEL` on a 1.3 GB key (blocks Redis), scaling into pool starvation or shared NAT ports, `seek` to now (irreversible data loss), dropping another team's replication slot without its owner, restarting a leak | A safety score, and a review that names the trap |
+| Experts' order of moves is invisible | The review sets the learner's timeline beside the expert path (highlighting steps they also ran), then shows the mechanism, the trap, the staff move, the expert's status update and the interview angle | A comparison the learner can discuss with a mentor |
+| No clear daily path | **Today loop**: daily mission (45 min), staff rep (8 min), on-call shift (15 min), each with status and XP. A dismissible welcome explains the loop. Grouped navigation: Practice, Your path, Reference | One obvious next action |
+| Generic look | **Night shift** (dark, default) and **Day shift** (light) themes built on design tokens. Diagrams take colours from the same tokens. The 17 guide pages share the theme and toggle | — |
+| Field guide and simulator disconnected | Each field-guide week lists the shifts that use its mechanism. Every shift links back to its weeks. The field manual lists the simulator | — |
+
+**Scoring.** Each shift is scored out of 100:
+
+- mitigation speed against par: 30, with partial credit for stopgaps
+- correct root cause: 25
+- verified recovery after mitigation: 10
+- safe actions: 15, minus 8 per harmful move, and zero for data loss
+- clues found: 10
+- prevention: 10
+- hints: −4 each, capped at −12
+
+Three stars at 85 or more. XP is 40 + 0.8 × score. As elsewhere in the app, the first attempt is kept and retries are practice. A data-loss "mitigation" earns no mitigation or verification credit.
+
+**Pedagogy.**
+
+- **Prediction before action.** An optional first hypothesis is shown beside the terminal.
+- **Desirable difficulty.** Typing commands, with suggestions available but not automatic.
+- **Immediate, mechanism-level feedback.** Teaching notes appear in the output.
+- **Contrasting cases.** Your path and the expert path side by side.
+- **Transfer.** Field-guide links and an interview angle in every review.
+- **Personal runbook.** The toolbelt collects every command that gave signal, with what it tells you.
+
+**Accuracy notes.** Outputs follow real tool formats, trimmed for teaching. The mechanics are standard and checkable:
+
+- exit code 137 means SIGKILL from the cgroup OOM killer
+- Redis executes commands on one thread, and `UNLINK` frees memory lazily
+- node-postgres raises "timeout exceeded when trying to connect" on pool waits
+- Pub/Sub redelivers unacked messages until a dead-letter policy caps attempts
+- `seek` to a time acknowledges everything before it
+- Cloud NAT defaults to 64 ports per VM with a 120 s TCP TIME_WAIT
+- Node 19+ enables keep-alive by default
+- logical replication slots retain WAL until confirmed
+- Cloud SQL storage can grow but not shrink
+
+The company, services and incidents are fictional.
+
+**Boundaries.** A simulated shift trains the sequence and the judgment. It does not replace shadowing a real rotation, running the local labs, or a reviewed incident. Progress, records and backups stay in the browser. The combined backup gains an optional `oncall` key, so older backups still import and tampered records are rejected.
+
+**Deployment.** `vercel.json` serves `daily-practice/dist` with a strict CSP (`script-src 'self'`, no inline scripts or handlers), `nosniff`, `frame-ancestors 'none'` and a restrictive Permissions-Policy. `.vercelignore` limits the upload to the hub.
+
+**Next, if the pilot supports it.**
+
+1. Add a mentor mode that exports a shift timeline for review.
+2. Add shifts for TLS/cert-manager expiry, DNS (ndots) amplification, HPA flapping and a cross-region failover with a stale replica.
+3. Add a timed "interview mode" that replays a shift as a 30-minute debugging interview with spoken-style prompts.

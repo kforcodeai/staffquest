@@ -2,7 +2,11 @@
 (function (root) {
   'use strict';
   const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  const palette = {ink: '#182842', muted: '#5b6b82', line: '#c9d4e6', box: '#ffffff', soft: '#edf2ff', blue: '#2859e8', hot: '#c2410c', hotSoft: '#fff1e8', green: '#12674b', greenSoft: '#eaf7f0'};
+  // Colours come from theme tokens (styles.css), so diagrams follow the light and dark themes.
+  const palette = {ink: 'var(--dg-ink)', muted: 'var(--dg-muted)', line: 'var(--dg-line)', box: 'var(--dg-box)', soft: 'var(--dg-soft)', blue: 'var(--dg-blue)', hot: 'var(--dg-hot)', hotSoft: 'var(--dg-hot-soft)', green: 'var(--dg-green)', greenSoft: 'var(--dg-green-soft)'};
+  // Older content names quadrant fills with light-theme hex values; map them to tokens.
+  const tones = {'#edf2ff': 'var(--dg-soft)', '#fff1e8': 'var(--dg-hot-soft)', '#eaf7f0': 'var(--dg-green-soft)', '#f3f6fb': 'var(--dg-neutral)', '#fff7e0': 'var(--dg-amber-soft)', '#ffffff': 'var(--dg-box)'};
+  const tone = value => tones[String(value).toLowerCase()] || value;
 
   // Split a label into at most `lines` lines of roughly `width` characters.
   function wrap(text, width, lines = 3) {
@@ -69,7 +73,7 @@
     let body = '';
     opts.quads.forEach((q, i) => {
       const x = l + (i % 2) * (cw + 10), y = t + Math.floor(i / 2) * (ch + 10);
-      body += '<rect x="' + x + '" y="' + y + '" width="' + cw + '" height="' + ch + '" rx="14" fill="' + fills[i] + '" stroke="' + palette.line + '"/>';
+      body += '<rect x="' + x + '" y="' + y + '" width="' + cw + '" height="' + ch + '" rx="14" fill="' + tone(fills[i]) + '" stroke="' + palette.line + '"/>';
       body += label(x + cw / 2, y + 38, q[0], 22, {size: 14, weight: 750});
       body += label(x + cw / 2, y + 96, q[1], 28, {size: 11.5, weight: 500, fill: palette.muted, lines: 4});
     });
