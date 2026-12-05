@@ -1,0 +1,111 @@
+items:
+  - id: prod-log-one-job
+    title: media-svc debug log for one long transcode (job_418233, one pod)
+    cost: 0
+    origin: case_data
+    content: |
+      Simulated case data. Priya enabled `FERRY_LOG_LEVEL=debug` on pod `media-svc-7f9c` on
+      2026-11-03 and pulled every line for one 4K transcode. Lines for other jobs have been removed.
+      The handler's own lines (`transcode finished`, `customer notified`) come from `ctx.log`.
+
+      ```text
+      ts=2026-11-03T14:02:00.118Z level=info  logger=worker msg="job started" worker=media-svc-7f9c slot=2 id=job_418233 attempt=1
+      ts=2026-11-03T14:02:10.119Z level=debug logger=worker msg="lease extended" worker=media-svc-7f9c slot=2 id=job_418233 attempt=1 expires_in_ms=30000
+      ts=2026-11-03T14:02:20.120Z level=debug logger=worker msg="lease extended" worker=media-svc-7f9c slot=2 id=job_418233 attempt=1 expires_in_ms=30000
+      ts=2026-11-03T14:02:30.121Z level=debug logger=worker msg="lease extended" worker=media-svc-7f9c slot=2 id=job_418233 attempt=1 expires_in_ms=30000
+      ts=2026-11-03T14:02:35.004Z level=warn  logger=queue msg="lease expired" id=job_418233 attempt=1 owner=media-svc-7f9c/slot-2 held_ms=34886
+      ts=2026-11-03T14:02:35.004Z level=info  logger=maintenance msg="maintenance pass" promoted=0 reclaimed=1
+      ts=2026-11-03T14:02:35.391Z level=info  logger=worker msg="job started" worker=media-svc-7f9c slot=4 id=job_418233 attempt=2
+      ts=2026-11-03T14:02:40.122Z level=warn  logger=worker msg="heartbeat rejected" worker=media-svc-7f9c slot=2 id=job_418233 attempt=1 reason=lease_lost
+      ts=2026-11-03T14:02:45.392Z level=debug logger=worker msg="lease extended" worker=media-svc-7f9c slot=4 id=job_418233 attempt=2 expires_in_ms=30000
+      ts=2026-11-03T14:02:55.393Z level=debug logger=worker msg="lease extended" worker=media-svc-7f9c slot=4 id=job_418233 attempt=2 expires_in_ms=30000
+      ts=2026-11-03T14:03:05.394Z level=debug logger=worker msg="lease extended" worker=media-svc-7f9c slot=4 id=job_418233 attempt=2 expires_in_ms=30000
+      ts=2026-11-03T14:03:10.004Z level=warn  logger=queue msg="lease expired" id=job_418233 attempt=2 owner=media-svc-7f9c/slot-4 held_ms=34613
+      ts=2026-11-03T14:03:10.004Z level=info  logger=maintenance msg="maintenance pass" promoted=0 reclaimed=1
+      ts=2026-11-03T14:03:10.391Z level=info  logger=worker msg="job started" worker=media-svc-7f9c slot=1 id=job_418233 attempt=3
+      ts=2026-11-03T14:03:12.640Z level=info  logger=worker msg="transcode finished" worker=media-svc-7f9c slot=2 id=job_418233 attempt=1 output=gs://media-out/a-88123/2160p.mp4
+      ts=2026-11-03T14:03:12.702Z level=info  logger=worker msg="customer notified" worker=media-svc-7f9c slot=2 id=job_418233 attempt=1 webhook=video.ready
+      ts=2026-11-03T14:03:12.703Z level=warn  logger=worker msg="ack rejected" worker=media-svc-7f9c slot=2 id=job_418233 attempt=1 reason=lease_lost duration_ms=72585
+      ts=2026-11-03T14:03:15.395Z level=warn  logger=worker msg="heartbeat rejected" worker=media-svc-7f9c slot=4 id=job_418233 attempt=2 reason=lease_lost
+      ts=2026-11-03T14:03:47.879Z level=info  logger=worker msg="transcode finished" worker=media-svc-7f9c slot=4 id=job_418233 attempt=2 output=gs://media-out/a-88123/2160p.mp4
+      ts=2026-11-03T14:03:47.941Z level=info  logger=worker msg="customer notified" worker=media-svc-7f9c slot=4 id=job_418233 attempt=2 webhook=video.ready
+      ts=2026-11-03T14:03:47.942Z level=warn  logger=worker msg="ack rejected" worker=media-svc-7f9c slot=4 id=job_418233 attempt=2 reason=lease_lost duration_ms=72551
+      ... attempts 3, 4 and 5 follow the same pattern: started 14:03:10.391, 14:03:45.391, 14:04:20.391;
+      ... reclaimed by maintenance at 14:03:45.004, 14:04:20.004, 14:04:55.004 (held_ms 34613 each),
+      ... each later logs "transcode finished", "customer notified" and "ack rejected reason=lease_lost".
+      ts=2026-11-03T14:04:55.004Z level=warn  logger=queue msg="lease expired" id=job_418233 attempt=5 owner=media-svc-7f9c/slot-3 held_ms=34613
+      ts=2026-11-03T14:04:55.004Z level=warn  logger=queue msg=dead-lettered id=job_418233 attempts=5 reason=lease_expired last_error="lease expired"
+      ```
+
+      There are no `handler_errors` or `job failed` lines for this job.
+
+  - id: queue-metrics-three-days
+    title: ferry counters and service health for three days (both pods combined)
+    cost: 0
+    origin: case_data
+    content: |
+      Simulated case data. Daily totals from `MemoryMetrics.snapshot()` (scraped every minute, summed
+      over both pods, UTC days). "Jobs over 35 s" counts distinct jobs whose handler took longer than
+      35 s, taken from media-svc's own job table. Event-loop lag and main-thread CPU come from
+      media-svc's standard Node runtime dashboard.
+
+      | | 13 Oct | 19 Oct | 02 Nov |
+      | --- | ---: | ---: | ---: |
+      | ferry version | 1.5.2 | 1.5.2 | 1.6.0 |
+      | 4K uploads enabled | no | yes | yes |
+      | `jobs_enqueued_total` | 17,905 | 18,102 | 18,240 |
+      | jobs over 35 s (distinct) | 455 | 598 | 612 |
+      | longest handler run | 281 s | 402 s | 391 s |
+      | `leases_total` | 17,951 | 18,141 | 20,729 |
+      | `lease_extensions_total` | 18,770 | 21,406 | 23,912 |
+      | `leases_reclaimed_total` | 0 | 0 | 3,060 |
+      | `acks_total` | 17,905 | 18,102 | 17,628 |
+      | `acks_rejected_total` | 0 | 0 | 3,060 |
+      | `nacks_total` / `handler_errors_total` | 46 / 46 | 39 / 39 | 41 / 41 |
+      | `dead_lettered_total{reason="max_attempts"}` | 0 | 0 | 0 |
+      | `dead_lettered_total{reason="lease_expired"}` | 0 | 0 | 612 |
+      | event-loop lag p99 / max | 10 ms / 88 ms | 11 ms / 91 ms | 11 ms / 96 ms |
+      | main-thread CPU (avg) | 8% | 9% | 9% |
+
+      Every handler error on these days was a corrupt-input failure that succeeded on retry.
+
+  - id: staging-timeout-experiments
+    title: Staging notes on the two config experiments
+    cost: 0
+    origin: case_data
+    content: |
+      Simulated case data. Priya's notes from staging (ferry 1.6.0, one pod, `concurrency: 4`,
+      12 uploads of known length per run, nothing else running). "Runs" counts `transcode finished` lines.
+
+      **Run 1: `FERRY_VISIBILITY_TIMEOUT=120s`** (heartbeat derived as 40 s, maintenance 5 s)
+
+      | handler time | runs | final state |
+      | ---: | ---: | --- |
+      | 18 s | 1 | completed |
+      | 47 s | 1 | completed |
+      | 95 s | 1 | completed |
+      | 118 s | 1 | completed |
+      | 131 s | 5 | dead-lettered (`lease_expired`) |
+      | 186 s | 5 | dead-lettered (`lease_expired`) |
+
+      The other six uploads were all under 60 s and ran once. For the 186 s job, attempt 1 logged `lease extended
+      expires_in_ms=120000` at +40.0 s, +80.0 s and +120.0 s, then `lease expired attempt=1 held_ms=123412`
+      at +123.4 s.
+
+      **Run 2: default `30s` visibility, `FERRY_HEARTBEAT_INTERVAL=5s`**
+
+      Everything over about 35 s ran five times and was dead-lettered, as with the default heartbeat.
+      `lease extended` lines appeared every 5 s for each running attempt, up to the point where that attempt's
+      lease was reclaimed.
+
+unavailable:
+  - what: a CPU profile, heap snapshot or flame graph of media-svc
+    reply: Not captured for this case. The runtime dashboard figures are in the metrics evidence, and you can instrument the repository locally.
+  - what: the ferry 1.5.2 source, git history, or the diff of the 1.6.0 changes
+    reply: The workspace is a snapshot of the 1.6.0 tag without history. The CHANGELOG describes what changed in each release.
+  - what: metrics or logs from the other services on ferry 1.6.0 (report generation, mailer)
+    reply: Not available. Neither team has reported a problem. Their jobs are typically under 10 seconds.
+  - what: the media-svc handler source or ffmpeg wrapper
+    reply: Not in this case. The Staff Engineer can describe what the handler does (see facts); the repository's example mirrors it.
+  - what: production access or the ability to deploy a test build
+    reply: Not available. Work in the local repository; the reproduction script mirrors the production configuration.

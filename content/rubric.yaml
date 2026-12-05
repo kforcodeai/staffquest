@@ -1,0 +1,66 @@
+# Shared assessment rubric (plan §7). Bump version on any material change; it is saved with each attempt.
+version: 1
+labels:
+  needs_correction: A technical or reasoning error that would mislead the decision if left uncorrected
+  developing: Partly correct or incomplete; the right direction with a missing check, assumption, or mechanism
+  demonstrated: Correct, appropriately justified for the available information, and explained
+  not_observed: The session did not produce enough evidence to judge this dimension
+dimensions:
+  - id: framing
+    name: Framing
+    strong: Connects the proposed work to an actual objective and the relevant constraints
+  - id: technical_understanding
+    name: Technical understanding
+    strong: Uses a correct mechanism and can explain why the proposed behavior follows
+  - id: evidence_and_investigation
+    name: Evidence and investigation
+    strong: Separates observations from assumptions and chooses a useful way to resolve uncertainty
+  - id: quantitative_reasoning
+    name: Quantitative reasoning
+    strong: Uses consistent units, relevant boundaries, reasonable estimates, and sensitivity to uncertain inputs
+  - id: alternatives_and_economics
+    name: Alternatives and economics
+    strong: Compares credible options against costs, complexity, delivery effort, and opportunity cost
+  - id: reliability_and_correctness
+    name: Reliability and correctness
+    strong: Considers important failure cases, invariants, rollout, and recovery
+  - id: decision_and_verification
+    name: Decision and verification
+    strong: Commits when justified, states what remains uncertain, and defines how success or failure would be detected
+  - id: communication_and_adaptation
+    name: Communication and adaptation
+    strong: Explains the design coherently and revises it when evidence or constraints change
+  - id: conversation_structure
+    name: Conversation structure
+    interview_only: true
+    strong: Establishes scope and requirements, explains request and data flows, and provides a coherent recap
+  - id: leading_ambiguity
+    name: Leading ambiguity
+    interview_only: true
+    strong: Resolves consequential unknowns, states workable assumptions, and drives toward decisions
+  - id: time_allocation
+    name: Time allocation
+    interview_only: true
+    strong: Reaches a viable design with time remaining for a meaningful deep dive and failure discussion
+  - id: depth_selection
+    name: Depth selection
+    interview_only: true
+    strong: Chooses the most consequential mechanism, bottleneck, or correctness question and explains it convincingly
+finding_requirements:
+  - Cite the learner statement or action and its turn id, quoting the learner's own words
+  - State the information available to the learner when the step was taken
+  - Name the assessed concept (topic id) and dimension
+  - Explain why the step is useful, incomplete, or incorrect
+  - Give a concrete improvement or a question that would resolve the uncertainty
+  - Record assistance received, your confidence, and the proposed follow-up
+principles:
+  - Judge technical correctness and decision process separately; good process can meet bad luck, and a lucky answer can rest on weak reasoning
+  - Accept reasonable alternative designs that are supported under the stated constraints
+  - Never grade against facts the learner had not been given at that point
+  - Mark ambiguous or unsupported evaluations unresolved instead of guessing
+  - Reward useful revisions supported by evidence; an arbitrary concession or the number of eliminated hypotheses is not evidence on its own
+  - A justified decision to defer work or choose a simpler approach can be the strongest answer
+  - Work after a task-specific hint is assisted evidence, not independent evidence
+  - Prioritize one or two useful gaps rather than listing every imperfection
+  - Disagreement with the AI is not itself a learner gap
+  - Simulated case data is not measured evidence; executed results are recorded separately

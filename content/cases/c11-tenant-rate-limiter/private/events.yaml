@@ -1,0 +1,64 @@
+# Prepared changed-constraint events for c11. Facts change only through these events.
+# A second region is relevant to every placement choice, so it is the default.
+default_event: second-region-global-limits
+events:
+  - id: second-region-global-limits
+    trigger: >-
+      The learner has committed to where per-tenant limit state lives and how each request is checked
+      against it (central store, local buckets with sync, leasing, dividing the limit, tenant-affinity
+      routing, or a hybrid).
+    speaker: Dana Okafor (Staff Engineer)
+    script: |
+      Update from leadership this morning: we're launching an **EU region next quarter** for data-residency customers.
+
+      - It starts with about **16 gateway replicas** and its own Redis cluster. The existing region stays as it is.
+      - The round trip between the two regions is about **85 ms**.
+      - Enterprise contracts say the limit is **global**. A tenant with 1,000 req/s gets 1,000 in total across both regions, not 1,000 in each.
+      - About 30 Enterprise tenants will run in both regions. Normally their traffic splits roughly 50/50, but during their own failovers they can shift up to 100% into one region within a minute.
+      - Product's tolerance is unchanged: about 10% over the limit for a few seconds is fine, and compliant tenants should essentially never see a 429.
+
+      How does your design change?
+    tests: >-
+      Whether the design assumed one low-latency counter store reachable from every enforcement point.
+      Probes turning a global limit into per-region enforcement with a stated error bound (static vs
+      demand-based allocation, asynchronous cross-region reconciliation) instead of a synchronous
+      cross-region check that would cost ~85 ms against a 2 ms limiter budget.
+
+  - id: enterprise-contract-burst
+    trigger: >-
+      The learner has committed to a limiting algorithm and its parameters (rate and burst capacity or
+      tolerance), or to how high-volume tenants' counters are placed.
+    speaker: Dana Okafor (Staff Engineer)
+    script: |
+      Sales just signed a new Enterprise tenant, **E-205**, at **2,000 req/s sustained**. Legal says we must honour a burst clause in the contract:
+
+      > Up to **20,000 requests per second for up to 30 seconds**, at most **once every 10 minutes**, for end-of-quarter batch exports.
+
+      Their exports are mostly reads, but about **10% are PDF renders**. They haven't told us when the bursts will happen.
+
+      What does this do to your limiter's parameters, to your counter store, and to anything behind the gateway?
+    tests: >-
+      Whether the learner assumed a single (rate, capacity) bucket can express a contractual
+      peak-rate-plus-duration burst (a 540,000-token bucket has no 20,000/s ceiling and refills in
+      4.5 min, not 10). Also probes the hot-key load of one tenant at 20,000 checks/s on one shard
+      (≈85% CPU, p99 ~3 ms) and the downstream render headroom (≈5,000 renders/s, at pool capacity).
+
+  - id: counter-store-failover
+    trigger: >-
+      The learner's design reads or writes a shared counter store on the request path or for periodic
+      synchronisation, and they have described how it behaves in normal operation.
+    speaker: Dana Okafor (Staff Engineer)
+    script: |
+      We ran a game day on the production-equivalent environment at peak load and **killed one Redis primary**.
+
+      - Replica promotion took **17 seconds**. Every key hashed to that shard, roughly **a sixth of tenants**, was unreachable for that time.
+      - With the gateway's current client settings, calls to that shard waited for the **1,000 ms command timeout** before erroring.
+      - After promotion, the counters on that shard were **missing roughly the last 300 ms of updates**.
+
+      Walk me through what your design does during those 17 seconds and just after.
+    tests: >-
+      Whether the learner deliberately chose fail-open vs fail-closed (fail-closed is ≈170,000 wrong
+      429s for compliant tenants). Probes setting a request-path timeout consistent with the 2 ms
+      budget instead of 1 s (≈250 requests waiting per replica by Little's law), and whether lost
+      counter writes are recognised as a bounded, acceptable over-admission rather than a correctness
+      emergency.

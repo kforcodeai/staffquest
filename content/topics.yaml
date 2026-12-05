@@ -1,0 +1,216 @@
+# Topic map (plan §5). Stable ids — never rename an id once a session references it.
+# Coverage states are tracked per learner: unseen → introduced → practised → demonstrated.
+version: 1
+domains:
+  - id: framing
+    name: Framing and requirements
+    example_question: What does successful notification delivery mean, and which guarantees matter?
+    topics:
+      - { id: customer-outcome, name: Customer outcome and scope }
+      - { id: slos, name: SLOs and service objectives, resources: [sre-nalsd] }
+      - { id: constraints-ambiguity, name: Constraints and ambiguity }
+      - { id: stakeholder-needs, name: Stakeholder needs, resources: [staff-engineers-path] }
+
+  - id: quantitative
+    name: Quantitative reasoning
+    example_question: What assumptions would let us estimate capacity for a peak workload?
+    topics:
+      - id: throughput-latency
+        name: Throughput, latency and percentiles
+        resources: [sre-nalsd]
+        depth_objectives:
+          explain: Explain why p99 differs from mean latency for a skewed workload
+          apply: Set a latency budget across request hops
+          analyze: Reason about tail amplification with fan-out
+          transfer: Apply percentile reasoning to an unfamiliar pipeline
+      - id: capacity-estimation
+        name: Capacity estimation
+        prerequisites: [throughput-latency]
+        resources: [sre-nalsd]
+        depth_objectives:
+          explain: Produce an explicit load estimate with stated assumptions
+          apply: Identify per-replica capacity assumptions
+          analyze: Check downstream bottlenecks and placement
+          transfer: Adapt the estimate after a node failure or workload change
+      - { id: concurrency-littles-law, name: Concurrency and Little's law, prerequisites: [throughput-latency] }
+      - { id: storage-bandwidth, name: Storage and bandwidth estimates }
+      - { id: cost-estimation, name: Cost estimation }
+
+  - id: apis-networking
+    name: APIs and networking
+    example_question: How should clients submit work, observe status, and recover after a timeout?
+    topics:
+      - { id: http-semantics, name: HTTP semantics, resources: [rfc-9110] }
+      - { id: idempotency, name: Idempotency and retries, resources: [rfc-9110] }
+      - { id: pagination, name: Pagination }
+      - { id: timeouts-connections, name: Timeouts and connections }
+      - { id: load-balancing, name: Load balancing }
+
+  - id: traffic-control
+    name: Traffic control and identifiers
+    example_question: How do we enforce tenant limits and identify work across retries and replicas?
+    topics:
+      - { id: rate-limiting, name: Rate limiting algorithms }
+      - { id: tenant-quotas, name: Tenant quotas and fairness }
+      - { id: distributed-counters, name: Distributed counters }
+      - { id: unique-ids, name: Unique ID generation }
+      - { id: ordering, name: Ordering requirements }
+
+  - id: runtime-os
+    name: Runtime and operating systems
+    example_question: How should a service handle CPU-heavy reports alongside interactive requests?
+    topics:
+      - { id: processes-threads, name: Processes and threads, resources: [ostep] }
+      - { id: event-loop, name: Event loops and async work, resources: [node-event-loop] }
+      - { id: cpu-parallelism, name: CPU parallelism and execution models, prerequisites: [event-loop], resources: [node-worker-threads] }
+      - { id: scheduling, name: Scheduling, resources: [ostep] }
+
+  - id: memory-resources
+    name: Memory and resource management
+    example_question: What evidence would justify this service's CPU and RAM allocation?
+    topics:
+      - { id: heap-gc, name: "Heap, RSS and garbage collection" }
+      - { id: streaming-buffers, name: Streaming and buffers }
+      - { id: cpu-memory-limits, name: "CPU quota, memory pressure and OOM", resources: [docker-resources, k8s-resources] }
+
+  - id: data-databases
+    name: Data models and databases
+    example_question: How do we prevent conflicting inventory reservations while keeping reads responsive?
+    topics:
+      - { id: access-patterns, name: Access patterns and data models, resources: [ddia] }
+      - { id: indexes, name: Indexes and query plans, resources: [postgres-explain] }
+      - { id: transactions-isolation, name: Transactions and isolation, resources: [ddia] }
+      - { id: locks-contention, name: Locks and contention }
+      - { id: connection-pools, name: Connection pools }
+      - { id: schema-migrations, name: Schema migrations }
+
+  - id: caching
+    name: Caching
+    example_question: Which tenant data can be cached, with what policy and correctness limits?
+    topics:
+      - id: cache-policy
+        name: TTL and cache policy
+        resources: [redis-expire]
+        depth_objectives:
+          explain: Explain a hit and a miss and what TTL bounds
+          apply: Choose a policy from a freshness requirement
+          analyze: Reason through expiry and invalidation races
+          transfer: Adapt the policy for a different freshness requirement or key purpose
+      - { id: invalidation, name: Invalidation, prerequisites: [cache-policy] }
+      - { id: hot-keys-stampedes, name: Hot keys and stampedes }
+      - { id: eviction, name: Eviction and memory policy, resources: [redis-eviction] }
+
+  - id: async-work
+    name: Asynchronous work
+    example_question: How do we deliver events reliably when a destination is unavailable?
+    topics:
+      - { id: queues-streams, name: Queues and streams }
+      - { id: ack-retries-dlq, name: "Acknowledgement, retries and dead letters" }
+      - { id: backpressure, name: Backpressure }
+      - { id: delivery-semantics, name: "Delivery semantics (at-least-once, effectively-once)" }
+
+  - id: distributed-correctness
+    name: Distributed correctness
+    example_question: What happens after a side effect succeeds but its acknowledgement is lost?
+    topics:
+      - { id: replication-consistency, name: Replication and consistency, resources: [ddia, mit-6-5840] }
+      - { id: quorums-leases, name: Quorums and leases, resources: [mit-6-5840] }
+      - { id: deduplication-reconciliation, name: Deduplication and reconciliation }
+      - { id: coordination, name: Coordination }
+
+  - id: scaling
+    name: Scaling and placement
+    example_question: How much capacity remains after the busiest node disappears?
+    topics:
+      - { id: horizontal-vertical, name: Vertical and horizontal scaling, resources: [k8s-hpa] }
+      - { id: partitioning, name: Partitioning and hot tenants, resources: [ddia] }
+      - { id: bottlenecks, name: Finding the actual bottleneck }
+      - { id: autoscaling, name: Autoscaling signals, prerequisites: [concurrency-littles-law], resources: [k8s-hpa] }
+
+  - id: reliability
+    name: Reliability and recovery
+    example_question: Which operations can continue during a dependency outage?
+    topics:
+      - { id: partial-failure, name: Partial failure and isolation }
+      - { id: overload-degradation, name: Overload and graceful degradation }
+      - { id: recovery-objectives, name: Recovery objectives and backups }
+
+  - id: storage-delivery
+    name: Storage and content delivery
+    example_question: How do users upload and retrieve large files without exhausting API memory?
+    topics:
+      - { id: object-storage, name: Object storage and upload paths }
+      - { id: cdn, name: CDN and caching at the edge }
+      - { id: retention-cleanup, name: Retention and cleanup }
+
+  - id: search
+    name: Search and indexing
+    example_question: How do we keep search useful as documents, permissions, and query patterns change?
+    topics:
+      - { id: inverted-index, name: Inverted indexes and ranking }
+      - { id: vector-retrieval, name: Vector retrieval and filtering }
+      - { id: index-freshness, name: Index updates and freshness }
+
+  - id: realtime
+    name: Real-time delivery
+    example_question: How do clients receive updates and recover after disconnecting?
+    topics:
+      - { id: websockets-sse, name: WebSockets and server-sent events }
+      - { id: fanout, name: Fan-out and connection state }
+      - { id: replay, name: Replay after disconnect }
+
+  - id: data-pipelines
+    name: Data pipelines and analytics
+    example_question: How do we produce timely analytics while preserving the transactional service's capacity?
+    topics:
+      - { id: batch-stream, name: Batch and stream processing, resources: [ddia] }
+      - { id: cdc, name: Change data capture }
+      - { id: backfills, name: Aggregation and backfills }
+
+  - id: ai-systems
+    name: AI and LLM systems
+    example_question: How do we investigate answer-quality changes and choose a useful intervention within cost and delivery constraints?
+    topics:
+      - { id: rag-retrieval, name: Retrieval and RAG, resources: [hf-rag-eval] }
+      - { id: chunking-embeddings, name: "Ingestion, chunking and embeddings" }
+      - { id: reranking, name: Reranking }
+      - { id: llm-evals, name: Retrieval and answer evaluation, resources: [hf-rag-eval] }
+      - { id: token-latency-budgets, name: Token and latency budgets }
+      - { id: model-routing, name: Model routing and fallback, resources: [anthropic-agents] }
+      - { id: agent-execution, name: Agent execution design, resources: [anthropic-agents] }
+
+  - id: delivery-ops
+    name: Delivery and operations
+    example_question: How would we deploy and recover this change while maintaining the service objective?
+    topics:
+      - { id: containers, name: Docker and containers, resources: [docker-resources] }
+      - { id: ci-pipelines, name: CI pipelines, resources: [jenkinsfile] }
+      - { id: rollout-rollback, name: Rollout and rollback }
+      - { id: kubernetes, name: Kubernetes placement and resources, resources: [k8s-resources] }
+
+  - id: observability
+    name: Observability and debugging
+    example_question: Which observation would distinguish queue delay from slow execution?
+    topics:
+      - { id: logs-metrics-traces, name: "Logs, metrics and traces" }
+      - { id: profiling, name: Profiling }
+      - { id: hypothesis-testing, name: Hypotheses and controlled experiments, resources: [sre-troubleshooting] }
+      - { id: repo-debugging, name: Debugging an unfamiliar repository, resources: [sre-troubleshooting] }
+
+  - id: security-tenancy
+    name: Security and tenant boundaries
+    example_question: How do we keep one tenant's traffic and data from affecting another?
+    topics:
+      - { id: authn-authz, name: Authentication and authorization }
+      - { id: tenant-isolation, name: Tenant isolation }
+      - { id: secrets, name: Secrets handling }
+      - { id: abuse-controls, name: Abuse controls }
+
+  - id: economics-leadership
+    name: Economics and technical leadership
+    example_question: Is the improvement worth the engineering effort, and how do we deliver it incrementally?
+    topics:
+      - { id: opportunity-cost, name: Opportunity cost and build-vs-improve, resources: [staffeng-book] }
+      - { id: maintenance-ownership, name: Maintenance and ownership }
+      - { id: migration-sequencing, name: Migration sequencing and reversibility }
+      - { id: technical-communication, name: Technical communication, resources: [staff-engineers-path, sdi-xu] }

@@ -1,0 +1,21 @@
+events:
+  - id: dead-letters-and-duplicate-webhooks
+    trigger: >-
+      The learner has a fix that passes the targeted checks (or has committed to a repair and
+      verified it locally) and has not yet discussed what happens to jobs already affected.
+    speaker: Priya Raman
+    script: |
+      Priya: "Thanks, we'll take 1.6.1 as soon as it's out. Two things before we close #412:
+      we have 612 videos sitting in the dead-letter queue from the last couple of days, and some
+      customers got up to five `video.ready` webhooks. Is it safe to just call `requeueDead()` on
+      all of them after we upgrade? And with your fix, can we stop worrying about duplicate
+      webhooks, or do we still need to handle that on our side?"
+    tests: >-
+      Whether the learner understands that the fix restores correct lease behavior but delivery
+      stays at-least-once: a real lease loss (stall, or a pool torn down without draining) can still
+      redeliver, so media-svc should make the webhook idempotent (for example record "notified"
+      per asset and check it before sending). Also whether replaying dead letters is safe: the
+      outputs are deterministic and replay re-runs the transcode, which costs CPU and sends another
+      webhook unless the asset is already marked ready. A strong answer is to check asset state
+      first (replay only assets not marked ready, or mark the rest done), add the idempotency check
+      before replaying, and stagger the replays.

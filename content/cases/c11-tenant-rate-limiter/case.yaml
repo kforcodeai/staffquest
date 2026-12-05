@@ -1,0 +1,33 @@
+id: c11-tenant-rate-limiter
+version: 1
+title: Tenant rate limits for a public API
+summary: Design per-tenant rate limiting for a multi-tenant B2B public API after one customer degraded it for everyone.
+kind: design
+family: rate-limiter
+modes: [guided, design_review, mock]
+durations: [short, focused, full]
+topics:
+  - { id: rate-limiting, depth_target: analyze }
+  - { id: tenant-quotas, depth_target: apply }
+  - { id: distributed-counters, depth_target: analyze }
+  - { id: capacity-estimation, depth_target: apply }
+  - { id: partial-failure, depth_target: apply }
+  - { id: overload-degradation, depth_target: apply }
+primary_dimensions:
+  - framing
+  - quantitative_reasoning
+  - technical_understanding
+  - reliability_and_correctness
+  - alternatives_and_economics
+learning_objectives:
+  - Turn a business requirement for fair, predictable API limits into an explicit limiting contract per tenant
+  - Choose a limiting algorithm and justify it against burst, accuracy and memory requirements
+  - Decide where limit state lives across a horizontally scaled gateway fleet and estimate its load and latency
+  - Bound how far the chosen design can over- or under-admit, and compare that with what the business tolerates
+  - Explain how the design behaves when its own dependencies are slow or unavailable
+stakeholders:
+  - name: Dana Okafor
+    role: Staff Engineer, API Platform
+    priority: A limiter that protects the platform without becoming a new way to fail
+opening_speaker: Dana Okafor (Staff Engineer)
+source: fictional

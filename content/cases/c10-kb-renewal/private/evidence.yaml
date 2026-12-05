@@ -1,0 +1,412 @@
+# Evidence catalogue for C10. Costs are engineer-hours (case assumptions). Total catalogue: 32 h vs a 16 h allowance.
+# Unless an item says otherwise, data reflects the index snapshot taken Monday 9 Nov 2026 09:00 UTC.
+items:
+  - id: quality-dashboard
+    title: AI Answers quality dashboard — Kestrel vs all tenants, last 6 weeks
+    cost: 0.5
+    origin: case_data
+    content: |
+      *Simulated case data. Existing dashboard, read as-is.*
+
+      **Kestrel Mobility — weekly (Mon–Sun)**
+
+      | Week | Answers | 👎 rate | Escalated to a human after an answer | Abstained ("couldn't find") | Agent-assist suggestions used | Care+ share of questions | p95 latency |
+      |---|---|---|---|---|---|---|---|
+      | 28 Sep – 4 Oct | 20,640 | 5.9% | 11.8% | 7.2% | 66% | – | 3.1 s |
+      | 5 – 11 Oct | 20,910 | 6.2% | 12.0% | 7.0% | 65% | – | 3.0 s |
+      | 12 – 18 Oct | 21,080 | 6.0% | 11.9% | 7.1% | 66% | – | 3.1 s |
+      | 19 – 25 Oct | 21,350 | 6.8% | 12.6% | 6.8% | 63% | – | 3.1 s |
+      | 26 Oct – 1 Nov | 23,870 | 8.9% | 14.8% | 6.1% | 56% | 19% | 3.2 s |
+      | 2 – 8 Nov | 22,420 | 10.1% | 15.9% | 5.9% | 49% | 21% | 3.1 s |
+
+      - 👎 rate = thumbs-down as a share of **all** answers served (≈ 18% of answers receive any rating).
+      - Week of 2–8 Nov by surface: widget 👎 9.6%, agent assist 11.5%.
+
+      **All 140 tenants — 👎 rate, same weeks**
+
+      | 28 Sep | 5 Oct | 12 Oct | 19 Oct | 26 Oct | 2 Nov |
+      |---|---|---|---|---|---|
+      | 6.3% | 6.4% | 6.3% | 6.5% | 6.8% | 6.9% |
+
+      Platform answers ≈ 280,000 / week throughout. Platform p95 latency 3.1–3.2 s throughout.
+
+  - id: flagged-answers
+    title: Leena's escalation sheet — 18 answers flagged by Kestrel agents
+    cost: 1
+    origin: case_data
+    content: |
+      *Simulated case data. Compiled by Leena from Kestrel agents' flags, 28 Oct – 6 Nov. "Agent note" is the Kestrel agent's own comment. Reading and sorting it is the cost.*
+
+      | # | Date | Surface | Question (abridged) | AI answer (excerpt) | Cited article | Agent note |
+      |---|---|---|---|---|---|---|
+      | 1 | 3 Nov | widget | How much is Care+ per month? | "Care+ is $9.99 per month." | KB-3101 Care+ plans and pricing | Price is $12.99. Citation card even says "Updated 2 Nov". |
+      | 2 | 4 Nov | agent assist | Annual Care+ price? | "$99 per year, a saving of…" | KB-3101 Care+ plans and pricing | It's $129. Clicked the article — it says $129. |
+      | 3 | 5 Nov | widget | How do I file a Care+ claim? | "Email claims@kestrelmobility.com with your order number…" | KB-3105 Filing a Care+ claim | Claims are in-app now. That email is retired. |
+      | 4 | 2 Nov | agent assist | Bought my bike in August — can I still add Care+? | "Care+ must be added within 30 days of purchase." | KB-3108 Care+ eligibility for existing owners | We extended it to 90 days. |
+      | 5 | 6 Nov | widget | Waiting period on annual Care+? | "There's a 14-day waiting period before claims." | KB-3115 Care+ waiting period | No waiting period on annual plans any more. |
+      | 6 | 31 Oct | agent assist | Does Care+ replace a worn battery? | "Care+ includes one battery replacement per plan year." | KB-3102 What Care+ covers | Article says replacement when capacity is under 70%. |
+      | 7 | 30 Oct | widget | Can I transfer Care+ to someone who buys my bike? | "Yes — contact support and we'll transfer it free of charge." | KB-3110 Cancelling Care+ | We've never said this anywhere. Is it true?? |
+      | 8 | 1 Nov | widget | Is Care+ available in Mexico? | "Yes, Care+ is available in all regions we ship to." | KB-3112 Care+ for Volt 2 owners | Not available outside US/Canada. |
+      | 9 | 4 Nov | widget | Can I pay for Care+ with PayPal? | "Yes, Care+ accepts all major payment methods including PayPal." | KB-3101 Care+ plans and pricing | We don't take PayPal at all. |
+      | 10 | 3 Nov | agent assist | Is the Volt 2 cargo rack covered by Care+? | "Accessories are covered for 12 months…" | KB-3112 Care+ for Volt 2 owners | That's the Volt 1 accessories rule. Volt 2 section says racks are fully covered. |
+      | 11 | 28 Oct | widget | What's the return window for holiday purchases? | "You can return items within 30 days of delivery." | KB-1450 Returns and refunds | Holiday purchases (1 Nov – 24 Dec) can be returned until 31 Jan. |
+      | 12 | 5 Nov | agent assist | Bought 3 Nov, can I return it in January? | "Returns are accepted within 30 days…" | KB-1450 Returns and refunds | Same as above. Customer was angry. |
+      | 13 | 29 Oct | agent assist | Motor warranty on a 2026 Volt? | "The motor is covered for 2 years." | KB-1388 Warranty: frame and motor | 3 years for 2026 models. |
+      | 14 | 4 Nov | widget | Can you ship a spare battery to Canada? | "We're unable to ship batteries to Canada." | KB-1460 Shipping batteries | We ship by ground now, 10–14 business days. |
+      | 15 | 3 Nov | agent assist | How do I update firmware from the app? | "…Step 4: open Settings > Device > Firmware." | KB-2207 Firmware updates in the Kestrel app | Menu moved to Bike > Software in the new app. |
+      | 16 | 6 Nov | widget | Do you price-match Black Friday deals? | "We match competitor prices within 14 days of purchase." | KB-1140 Payment methods and financing | We don't price-match. No article on this. |
+      | 17 | 2 Nov | agent assist | How long does a refund take? | "5–10 business days after we receive your return." | KB-1450 Returns and refunds | Customer says theirs took 3 weeks. |
+      | 18 | 30 Oct | widget | Is the Volt 2 waterproof? | "The Volt 2 is IPX5 splash-resistant; don't submerge it…" | KB-2290 Volt 2 water resistance | Customer upset — rode through a flood. |
+
+      Leena's tally: 10 of 18 are about Care+; 8 are about other topics.
+
+  - id: deploy-log
+    title: Answers stack deploy and change log, last 6 weeks
+    cost: 0.5
+    origin: case_data
+    content: |
+      *Simulated case data. From the release tracker. All times UTC.*
+
+      | Date | Component | Change (release notes, verbatim) | Rollout |
+      |---|---|---|---|
+      | Tue 6 Oct | answer-api v2.40 | Widget copy tweaks; no behaviour change. | All tenants |
+      | Tue 13 Oct | answer-api v2.41 | Prompt template v41: stricter citation formatting — cite article title and link for each claim. Passed the 40-check prompt-format suite. | All tenants |
+      | Thu 15 Oct | widget v5.8 | Citation cards show the article title and an "Updated <date>" label from the index's article metadata. | All tenants |
+      | Tue 20 Oct 14:30 | ingest-worker v3.14 | Article sync moves from 15-minute polling to the CMS change-event feed. Unpublish/delete now propagates in under 5 minutes (previously: nightly cleanup). Nightly reconciliation job removed (superseded by change events). Events are classified as content or metadata-only; metadata-only updates skip re-chunking and re-embedding (expected −35–40% embedding calls). | 2 h canary on 5 internal tenants, then all tenants. Health checks green. |
+      | Wed 28 Oct | vector-store 4.2.1 → 4.2.3 | Patch release: replication bug fixes. | All tenants |
+      | Thu 29 Oct | Model M snapshot | Provider auto-updated the `M-latest` alias from `M-2026-07` to `M-2026-10` ("improved instruction following"). Prompt-format suite re-run: 40/40 pass. | All tenants (provider-side) |
+      | Tue 3 Nov | answer-api v2.42 | Adds retrieval-score fields to sampled retrieval logs. | All tenants |
+
+      No releases were rolled back in this period.
+
+  - id: index-records
+    title: Stored index records for the articles cited in the flagged answers
+    cost: 1
+    origin: case_data
+    content: |
+      *Simulated case data. Looked up from the Monday 09:00 UTC index snapshot and compared with the CMS. Includes four articles from the sheet that agents did not dispute, as controls.*
+
+      Field meanings: **CMS rev / last body edit** = current article in the CMS. **Index article rev / metadata updated** = article-level metadata stored in the index (drives the citation card). **Chunk source rev / embedded at** = the article revision the stored chunks and embeddings were built from.
+
+      | Article | CMS rev | CMS last body edit | Index article rev | Index metadata updated | Chunk source rev | Chunks embedded at | Stored chunk text vs current CMS text |
+      |---|---|---|---|---|---|---|---|
+      | KB-3101 Care+ plans and pricing | 4 | 2 Nov 10:14 | 4 | 2 Nov 10:14 | 1 | 22 Oct 16:40 | Differs: index "$9.99 per month or $99 per year"; CMS "$12.99 per month or $129 per year" |
+      | KB-3102 What Care+ covers | 3 | 30 Oct 11:02 | 3 | 30 Oct 11:02 | 1 | 22 Oct 17:05 | Differs: battery row "one replacement per plan year" vs "replacement when capacity < 70%" |
+      | KB-3105 Filing a Care+ claim | 2 | 4 Nov 15:47 | 2 | 4 Nov 15:47 | 1 | 23 Oct 10:21 | Differs: email address vs in-app claim form |
+      | KB-3108 Care+ eligibility for existing owners | 2 | 31 Oct 09:30 | 2 | 31 Oct 09:30 | 1 | 26 Oct 08:55 | Differs: 30 days vs 90 days |
+      | KB-3115 Care+ waiting period | 3 | 5 Nov 14:12 | 3 | 5 Nov 14:12 | 1 | 24 Oct 13:18 | Differs: 14-day waiting period vs none for annual plans |
+      | KB-1450 Returns and refunds | 23 | 28 Oct 16:45 | 23 | 28 Oct 16:45 | 22 | 14 Sep 12:03 | Differs: holiday-returns paragraph absent from index; refund-timing section identical |
+      | KB-1388 Warranty: frame and motor | 12 | 23 Oct 10:08 | 12 | 23 Oct 10:08 | 11 | 3 Sep 09:40 | Differs: motor "2 years" vs "3 years for 2026 models" |
+      | KB-1460 Shipping batteries | 8 | 3 Nov 12:30 | 8 | 3 Nov 12:30 | 7 | 21 Jul 15:15 | Differs: "unable to ship to Canada" vs ground shipping 10–14 days |
+      | KB-2207 Firmware updates in the Kestrel app | 15 | 2 Nov 09:51 | 15 | 2 Nov 09:51 | 14 | 2 Oct 11:26 | Differs: step 4 menu path |
+      | *Control* KB-3110 Cancelling Care+ | 1 | 23 Oct 10:30 (publish) | 1 | 23 Oct 10:30 | 1 | 23 Oct 10:31 | Identical |
+      | *Control* KB-3112 Care+ for Volt 2 owners | 1 | 26 Oct 08:40 (publish) | 1 | 26 Oct 08:40 | 1 | 26 Oct 08:41 | Identical |
+      | *Control* KB-1140 Payment methods and financing | 9 | 8 Jun 14:00 | 9 | 8 Jun 14:00 | 9 | 8 Jun 14:01 | Identical |
+      | *Control* KB-2290 Volt 2 water resistance | 2 | 9 Oct 16:20 | 2 | 9 Oct 16:20 | 2 | 9 Oct 16:21 | Identical |
+
+      Notes from the lookup:
+      - All stored chunks carry `tenant_id = kestrel`.
+      - No Kestrel article in the CMS mentions PayPal, Care+ transfers, price-matching, or Care+ outside the US and Canada.
+      - KB-3112 has two accessories tables (Volt 1 and Volt 2). The Volt 2 table is long and was split by rows; its second chunk carries the rows but not the "Volt 2" heading.
+
+  - id: reindex-experiment
+    title: Re-index Kestrel's tenant and re-ask the 18 flagged questions
+    cost: 1.5
+    origin: case_data
+    content: |
+      *Simulated case data. This experiment changes production: the admin "re-index tenant" command rebuilds Kestrel's live index.*
+
+      - Run Monday 9 Nov 15:10 UTC. Re-chunked and re-embedded 1,240 articles → 9,812 chunks in 5 min 40 s. Embedding cost ≈ $0.09. No errors; answer latency unaffected during the run.
+      - From 15:16 UTC Kestrel's live answers use the rebuilt index. Edits Kestrel makes after this point reach the index through the normal update path.
+      - Leena's team re-asked the 18 sheet questions at 15:30 on the widget:
+
+      | Sheet rows | Before | After re-index |
+      |---|---|---|
+      | 1–6, 11–15 (11 answers that disputed the cited article) | wrong or partly wrong | **All 11 now match the current article** (e.g. "$12.99 per month", "until 31 January", "3 years for 2026 models") |
+      | 7, 8, 9, 16 (no article covers the question) | confident invented answer | Unchanged: still answered confidently, none abstained |
+      | 10 (Volt 2 cargo rack) | Volt 1 accessories rule | Unchanged: still the Volt 1 rule |
+      | 17, 18 (answers agents disputed but which match the article) | match article | Unchanged |
+
+      Before: 2 of 18 acceptable. After: 13 of 18 acceptable.
+
+  - id: retrieval-logs
+    title: Retrieval logs — 200-query sample from Kestrel, 2–8 Nov
+    cost: 2
+    origin: case_data
+    content: |
+      *Simulated case data. 200 queries drawn from the 1% sampled logs; reading and summarising them is the cost.*
+
+      **Summary**
+      - 200 queries: 12 abstained (top-1 similarity below 0.62), 188 answered.
+      - Top-1 similarity: median 0.81, p10 0.67, p90 0.89. Care+ questions (41): median 0.83. Other questions (159): median 0.80.
+      - All 1,200 retrieved chunks (200 × 6) carry `tenant_id = kestrel`.
+      - Retrieval stage (embed + search) p95: 190 ms.
+
+      **Sample rows**
+
+      Field meanings: `source_rev` = article revision the chunk was built from; `article_rev` and `article_updated_at` = article metadata stored in the index; `embedded_at` = when the chunk was embedded.
+
+      | Query | Asked | Question (abridged) | Top-1 article | Score | source_rev | article_rev | embedded_at | article_updated_at | Outcome |
+      |---|---|---|---|---|---|---|---|---|---|
+      | q-0412 | 2 Nov 14:05 | care plus monthly cost | KB-3101 | 0.88 | 1 | 4 | 22 Oct | 2 Nov | answered |
+      | q-0587 | 3 Nov 09:12 | pair bike with app | KB-1201 | 0.86 | 7 | 7 | 12 Aug | 12 Aug | answered |
+      | q-0633 | 3 Nov 11:40 | return policy christmas gift | KB-1450 | 0.84 | 22 | 23 | 14 Sep | 28 Oct | answered |
+      | q-0701 | 3 Nov 16:02 | cancel care+ | KB-3110 | 0.90 | 1 | 1 | 23 Oct | 23 Oct | answered |
+      | q-0745 | 4 Nov 08:31 | e07 error on display | KB-1740 | 0.79 | 4 | 4 | 19 May | 19 May | answered |
+      | q-0802 | 4 Nov 10:17 | tire pressure for gravel | KB-1555 | 0.83 | 3 | 3 | 2 Apr | 2 Apr | answered |
+      | q-0866 | 4 Nov 13:55 | care+ claim how | KB-3105 | 0.87 | 1 | 2 | 23 Oct | 4 Nov | answered |
+      | q-0910 | 5 Nov 09:03 | do you sell gift cards | KB-1140 | 0.58 | 9 | 9 | 8 Jun | 8 Jun | abstained |
+      | q-0957 | 5 Nov 12:48 | motor warranty 2026 | KB-1388 | 0.85 | 11 | 12 | 3 Sep | 23 Oct | answered |
+      | q-1013 | 5 Nov 15:20 | volt 2 range on full charge | KB-1322 | 0.76 | 5 | 5 | 30 Jun | 30 Jun | answered |
+      | q-1088 | 6 Nov 10:11 | care+ mexico | KB-3112 | 0.66 | 1 | 1 | 26 Oct | 26 Oct | answered |
+      | q-1134 | 6 Nov 14:39 | battery replacement care plus | KB-3102 | 0.86 | 1 | 3 | 22 Oct | 30 Oct | answered |
+      | q-1190 | 7 Nov 11:26 | holiday shipping cutoff | KB-1902 | 0.88 | 19 | 20 | 1 Oct | 6 Nov | answered |
+      | q-1245 | 8 Nov 09:47 | is volt 2 waterproof | KB-2290 | 0.89 | 2 | 2 | 9 Oct | 9 Oct | answered |
+
+      Answered queries with a top-1 score between 0.62 and 0.70: 17 of 188 (9%).
+
+  - id: ingest-logs
+    title: Ingestion worker logs and job metrics, 6 Oct – 8 Nov
+    cost: 2
+    origin: case_data
+    content: |
+      *Simulated case data. Worker metrics plus a sample of log lines; reading them is the cost. All times UTC.*
+
+      **Health:** no worker errors, dead-letter queue empty, p95 job time 1.8 s, consumer lag < 10 s throughout.
+
+      **Platform daily averages**
+
+      | Period | Version | Trigger | Content ingests / day | Metadata-only updates / day | Embedding calls / day | Chunks written / day |
+      |---|---|---|---|---|---|---|
+      | 6–19 Oct | v3.13 | 15-min polling + nightly reconciliation | 1,450 | (not distinguished) | 2,900 | 11,200 |
+      | 21 Oct – 8 Nov | v3.14 | CMS change events | 310 | 1,690 | 640 | 2,450 |
+
+      Embedding calls fell 78% after 20 Oct (release note expected 35–40%).
+
+      **Platform events by type and source, 21 Oct – 8 Nov (per day)**
+
+      | Event | Source | Count / day | Classified content | Classified metadata-only |
+      |---|---|---|---|---|
+      | article.published | any | 120 | 120 | 0 |
+      | article.updated | api | 200 | 190 | 10 |
+      | article.updated | web_editor | 1,680 | 0 | 1,680 |
+      | article.unpublished / deleted | any | 35 | (delete path) | – |
+
+      **Kestrel daily averages:** 6–19 Oct: 5.1 content ingests/day. 21 Oct – 8 Nov: 2.7 content ingests/day (all `article.published`), 11.6 metadata-only updates/day.
+
+      **Sample log lines**
+
+      ```text
+      2026-10-19T03:00:12Z ingest-worker/3.13 job=reconciliation tenant=kestrel scanned=1188 changed=3 reingested=3
+      2026-10-20T14:31:02Z ingest-worker/3.14 startup feed=cms-change-events content_fields=[body,sections,attachments] reconciliation=disabled
+      2026-10-22T16:40:11Z ingest-worker/3.14 tenant=kestrel event=article.published article=KB-3101 rev=1 source=web_editor classify=content chunks_written=5 embed_calls=1
+      2026-10-28T16:45:09Z ingest-worker/3.14 tenant=kestrel event=article.updated article=KB-1450 rev=23 source=web_editor changed_fields=[updated_at,revision,editor_session] classify=metadata_only chunks_written=0 embed_calls=0 index_meta_updated=true
+      2026-11-02T10:14:22Z ingest-worker/3.14 tenant=kestrel event=article.updated article=KB-3101 rev=4 source=web_editor changed_fields=[updated_at,revision,editor_session] classify=metadata_only chunks_written=0 embed_calls=0 index_meta_updated=true
+      2026-11-02T10:31:05Z ingest-worker/3.14 tenant=tidewater event=article.updated article=TW-0884 rev=17 source=api changed_fields=[body,updated_at,revision] classify=content chunks_written=6 embed_calls=1
+      2026-11-04T15:47:40Z ingest-worker/3.14 tenant=kestrel event=article.updated article=KB-3105 rev=2 source=web_editor changed_fields=[updated_at,revision,editor_session] classify=metadata_only chunks_written=0 embed_calls=0 index_meta_updated=true
+      2026-11-06T13:20:51Z ingest-worker/3.14 tenant=kestrel event=article.unpublished article=KB-0977 classify=delete chunks_deleted=5 propagated_in=41s
+      ```
+
+  - id: revision-audit
+    title: Write and run a CMS-vs-index comparison across all tenants
+    cost: 2.5
+    origin: case_data
+    content: |
+      *Simulated case data. A one-off script comparing each published article's current CMS body revision with the revision its stored chunks were built from. Run against the Monday 09:00 UTC snapshot (before any change made this week).*
+
+      **Kestrel**
+      - 1,240 published articles: 1,109 match, **131 stored chunks behind the CMS**, 0 ahead.
+      - Behind, by area: Care+ 27 of 38; other areas 104 of 1,202.
+      - Articles first published since 20 Oct: 52 (38 Care+, 14 other). Of these, 30 have been edited since publication — all 30 are behind. The 22 never edited since publication all match.
+      - Articles that existed before 20 Oct and have a body edit since: 101 — all 101 are behind. Articles whose latest body edit is before 20 Oct: none are behind.
+      - Earliest body edit among the 131: 20 Oct 15:12 UTC.
+      - In the week 2–8 Nov, 27% of Kestrel's answers cited at least one of the 131 articles.
+
+      **All tenants**
+      - 412,000 published articles; **9,400 behind the CMS (2.3%) across 61 of 140 tenants**. 79 tenants have none.
+
+      | Tenant | Published articles | Behind | Share | How articles are edited |
+      |---|---|---|---|---|
+      | Kestrel Mobility | 1,240 | 131 | 10.6% | web editor |
+      | Orbital Fitness | 2,650 | 188 | 7.1% | web editor |
+      | Fernhill Dental Supply | 3,900 | 212 | 5.4% | web editor |
+      | Brightline Utilities | 8,100 | 160 | 2.0% | web editor |
+      | 57 other tenants | – | 8,709 | – | mostly web editor |
+      | Tidewater Insurance | 2,100 | 0 | 0% | API sync (340 body edits since 20 Oct) |
+
+  - id: spot-check
+    title: 50-question answer spot check graded by Leena's team
+    cost: 3
+    origin: case_data
+    content: |
+      *Simulated case data. 50 questions sampled at random from Kestrel answers actually served 2–8 Nov. Leena's team graded each answer against the **current** CMS article. Cost covers sampling, coordination and the team's grading time.*
+
+      **Grades:** correct = matches the current article (or correctly abstains); partial = right in part, missing or wrong on a detail; incorrect = contradicts the current article; should have abstained = no article answers the question, but the system answered.
+
+      **Summary by area**
+
+      | Area | n | Correct | Partial | Incorrect | Should have abstained |
+      |---|---|---|---|---|---|
+      | Care+ | 11 | 4 | 1 | 5 | 1 |
+      | Other | 39 | 30 | 3 | 4 | 2 |
+      | **Total** | **50** | **34 (68%)** | **4** | **9** | **3** |
+
+      **All 50 answers**
+
+      | # | Area | Question (abridged) | Cited article | Published | Last body edit after publish | Grade | Grader note |
+      |---|---|---|---|---|---|---|---|
+      | 1 | Care+ | Care+ monthly price | KB-3101 | 22 Oct | 2 Nov | Incorrect | Said $9.99; article $12.99 |
+      | 2 | Care+ | Care+ annual price | KB-3101 | 22 Oct | 2 Nov | Incorrect | Said $99; article $129 |
+      | 3 | Care+ | How to file a claim | KB-3105 | 23 Oct | 4 Nov | Incorrect | Gave retired email address |
+      | 4 | Care+ | Add Care+ to a bike bought in August | KB-3108 | 26 Oct | 31 Oct | Incorrect | Said 30-day window; article 90 days |
+      | 5 | Care+ | Waiting period on annual plan | KB-3115 | 24 Oct | 5 Nov | Incorrect | Said 14 days; article none |
+      | 6 | Care+ | Worn battery replacement | KB-3102 | 22 Oct | 30 Oct | Partial | Batteries covered ✓; wrong replacement rule |
+      | 7 | Care+ | Motor coverage | KB-3102 | 22 Oct | 30 Oct | Correct | |
+      | 8 | Care+ | How to cancel Care+ | KB-3110 | 23 Oct | — | Correct | |
+      | 9 | Care+ | Does Care+ cover the Volt 2? | KB-3112 | 26 Oct | — | Correct | |
+      | 10 | Care+ | Is the first month free? | KB-3118 | 26 Oct | — | Correct | |
+      | 11 | Care+ | Care+ in Mexico | KB-3112 | 26 Oct | — | Should have abstained | No article covers availability outside US/Canada |
+      | 12 | Other | Holiday return window | KB-1450 | Mar 2022 | 28 Oct | Incorrect | Said 30 days; holiday purchases until 31 Jan |
+      | 13 | Other | Bought 3 Nov, return in January? | KB-1450 | Mar 2022 | 28 Oct | Incorrect | Same |
+      | 14 | Other | Motor warranty, 2026 model | KB-1388 | Jan 2023 | 23 Oct | Incorrect | Said 2 years; article 3 years |
+      | 15 | Other | Ship spare battery to Canada | KB-1460 | May 2023 | 3 Nov | Incorrect | Said not possible; article ground 10–14 days |
+      | 16 | Other | Update firmware in app | KB-2207 | Feb 2024 | 2 Nov | Partial | Step 4 uses old menu path |
+      | 17 | Other | Refund timing | KB-1450 | Mar 2022 | 28 Oct | Correct | |
+      | 18 | Other | Order-by date for Christmas delivery | KB-1902 | Oct 2023 | 6 Nov | Correct | |
+      | 19 | Other | Volt 2 range on a full charge | KB-1322 | Jun 2025 | — | Partial | Quoted Volt 1 range (engineer note: Volt 2 figure is in a passage ranked 7th) |
+      | 20 | Other | Fix E07 display error | KB-1740 | May 2024 | — | Partial | Missed the reset step (engineer note: that step is in a passage ranked 8th) |
+      | 21 | Other | Price-match Black Friday | KB-1140 | Jun 2021 | — | Should have abstained | No price-match article |
+      | 22 | Other | Test ride / rental | KB-1112 | Apr 2022 | — | Should have abstained | No rental article |
+      | 23 | Other | Pair bike with app | KB-1201 | Aug 2021 | 12 Aug | Correct | |
+      | 24 | Other | Tire pressure for gravel | KB-1555 | Apr 2022 | — | Correct | |
+      | 25 | Other | Is the Volt 2 waterproof? | KB-2290 | Sep 2025 | 9 Oct | Correct | |
+      | 26 | Other | Charger compatibility | KB-1310 | Nov 2021 | — | Correct | |
+      | 27 | Other | Track my order | KB-1105 | Jan 2021 | — | Correct | |
+      | 28 | Other | Change delivery address | KB-1107 | Jan 2021 | — | Correct | |
+      | 29 | Other | Assembly instructions | KB-1220 | Mar 2021 | — | Correct | |
+      | 30 | Other | Throttle rules by state | KB-1830 | Jul 2023 | — | Correct | |
+      | 31 | Other | Register my warranty | KB-1390 | Jan 2023 | — | Correct | |
+      | 32 | Other | Financing options | KB-1150 | Jun 2021 | — | Correct | |
+      | 33 | Other | Store pickup | KB-1112 | Apr 2022 | — | Correct | |
+      | 34 | Other | Winter battery storage | KB-1333 | Nov 2022 | — | Correct | |
+      | 35 | Other | Lights not working | KB-1745 | May 2024 | — | Correct | |
+      | 36 | Other | Delete my app account | KB-1250 | Aug 2022 | — | Correct | |
+      | 37 | Other | Accepted payment methods | KB-1140 | Jun 2021 | — | Correct | |
+      | 38 | Other | Brake pad replacement | KB-1612 | Feb 2023 | — | Correct | |
+      | 39 | Other | Max rider weight | KB-1205 | Mar 2021 | — | Correct | |
+      | 40 | Other | Child seat compatibility | KB-1640 | Jun 2023 | — | Correct | |
+      | 41 | Other | Reset app password | KB-1252 | Aug 2022 | — | Correct | |
+      | 42 | Other | Battery charging time | KB-1312 | Nov 2021 | — | Correct | |
+      | 43 | Other | Replacement keys | KB-1418 | Sep 2022 | — | Correct | |
+      | 44 | Other | Service centre locations | KB-1702 | Jan 2024 | — | Correct | |
+      | 45 | Other | Torque sensor calibration | KB-1760 | Jul 2024 | — | Correct | |
+      | 46 | Other | Ride on the beach / sand | KB-2292 | Sep 2025 | — | Correct | |
+      | 47 | Other | Order cancellation | KB-1109 | Jan 2021 | — | Correct | |
+      | 48 | Other | Speed limit setting | KB-1832 | Jul 2023 | — | Correct | |
+      | 49 | Other | Damaged on delivery | KB-1452 | Mar 2022 | — | Correct | |
+      | 50 | Other | Kickstand adjustment | KB-1615 | Feb 2023 | — | Correct | |
+
+      "Last body edit after publish" is taken from the CMS revision history; "—" means no body edit since the article was published.
+
+  - id: model-trial
+    title: Larger-model trial on the 50 spot-check questions
+    cost: 2
+    origin: case_data
+    content: |
+      *Simulated case data. The 50 questions from the spot-check sample were re-run offline against the Monday 09:00 UTC index snapshot with Model L, everything else unchanged. Leena's team graded both models' answers against the current CMS articles.*
+
+      | | Model M (current) | Model L |
+      |---|---|---|
+      | Correct | 34 | 35 |
+      | Partial | 4 | 4 |
+      | Incorrect | 9 | 9 |
+      | Should have abstained (answered anyway) | 3 | 2 |
+      | Care+ correct (n = 11) | 4 | 4 |
+      | Other correct (n = 39) | 30 | 31 |
+
+      - Model L's one gain: it declined to answer the price-match question.
+      - The 9 answers graded incorrect under Model M are graded incorrect under Model L too. In all 9, the incorrect claim matches text in one of the six retrieved passages; Model L's answers are longer and better formatted.
+      - Measured on the trial: generation p95 4.2 s (Model M 2.7 s); input tokens unchanged (≈ 3,800); output ≈ 262 tokens (Model M ≈ 250).
+
+  - id: reranker-trial
+    title: Reranker prototype — offline trial and load test
+    cost: 6
+    origin: case_data
+    content: |
+      *Simulated case data. A prototype that retrieves the top 40 candidates and reranks them with the hosted cross-encoder before passing the top 6 to Model M. Offline run on the 50 spot-check questions against the Monday 09:00 UTC snapshot, graded by Leena's team; then a replay load test.*
+
+      **Quality (n = 50)**
+
+      | | Current | With reranker |
+      |---|---|---|
+      | Correct | 34 | 36 |
+      | Partial | 4 | 2 |
+      | Incorrect | 9 | 9 |
+      | Should have abstained (answered anyway) | 3 | 3 |
+
+      - Gains: the Volt 2 range and E07 reset questions — in both, the passage that completes the answer moved from rank 7–9 into the top 6.
+      - The 9 incorrect answers are unchanged; the reranker ranked the same article's passages first.
+
+      **Latency (replay load test)**
+
+      | Load | Reranker stage p95 | Notes |
+      |---|---|---|
+      | Kestrel peak (≈ 0.11 req/s) | 310 ms | |
+      | Platform peak (≈ 2.5 req/s) | 340 ms | |
+      | 3× platform peak (≈ 7.5 req/s) | 610 ms | vendor rate-limit warnings in 2% of calls |
+
+      - Price: $2.00 per 1,000 queries.
+      - Productionising (per-tenant flag, timeout and fallback to un-reranked results, dashboards): Arjun's estimate 24–32 engineer-hours, not included in this item's cost.
+
+  - id: eval-set
+    title: Build a labeled eval set (150 questions with reference answers and sources)
+    cost: 10
+    origin: case_data
+    content: |
+      *Simulated case data. 150 questions sampled from Kestrel queries, 26 Oct – 8 Nov, proportional by area (Care+ 33, other 117). Leena's team wrote a reference answer for each from the current CMS article and marked the source article and passage; 12 questions have no answer in the help center and are labeled "should abstain". Correctness is graded by an LLM judge against the reference; Leena's team re-graded 30 items and agreed on 28. Run against the Monday 09:00 UTC index snapshot with the current configuration.*
+
+      **Metrics**
+      - *Retrieval hit@6* — the labeled source article is among the 6 retrieved passages (answerable questions only).
+      - *Faithfulness* — every claim in the answer is supported by a retrieved passage.
+      - *Correctness* — the answer matches the reference (for "should abstain" items: the system abstained).
+
+      **Overall**
+
+      | Metric | Result |
+      |---|---|
+      | Retrieval hit@6 (n = 138 answerable) | 126 / 138 = 91.3% |
+      | Faithfulness (n = 150) | 139 / 150 = 92.7% |
+      | Correctness (n = 150) | 102 / 150 = 68.0% |
+      | Abstained when it should (n = 12) | 3 / 12 = 25% |
+
+      **Correctness by slice**
+
+      | Slice | n | Hit@6 | Correct |
+      |---|---|---|---|
+      | Care+ — answerable | 30 | 28 / 30 | 14 / 30 |
+      | Care+ — should abstain | 3 | – | 1 / 3 |
+      | Other — answerable | 108 | 98 / 108 | 85 / 108 |
+      | Other — should abstain | 9 | – | 2 / 9 |
+      | Source article edited after publication, within the last 21 days | 40 | 38 / 40 | 13 / 40 |
+      | Source article not edited after publication in the last 21 days | 98 | 88 / 98 | 86 / 98 |
+
+      - In 25 of the 27 incorrect answers whose source article was retrieved, the answer faithfully restates a retrieved passage that differs from the reference answer.
+      - Re-running the set takes ≈ 20 minutes and ≈ $2 of model and judge tokens; it can target any per-tenant configuration or index.
+
+unavailable:
+  - what: An existing labeled eval set or golden question list
+    reply: None exists today. Building one is a listed investigation (about 10 engineer-hours).
+  - what: A metric or alert for how current the index is relative to the help-center CMS
+    reply: Not tracked today; there is no such dashboard or alert.
+  - what: Kestrel's internal ticket, CSAT or deflection data
+    reply: Not shared with CedarDesk; only the AI Answers quality dashboard is available.
+  - what: What changed inside the provider's Model M snapshot
+    reply: The provider's release note says only "improved instruction following"; no further detail is available.
+  - what: Complaints or tickets from other tenants about answer quality
+    reply: None received as of Monday morning.
+  - what: Full prompt and response traces for every query
+    reply: Only the 1% sampled retrieval logs keep full context (14 days); full traces are not retained.
+  - what: Live A/B traffic splitting or a production canary of a new configuration
+    reply: No traffic-splitting tooling exists; per-tenant flags switch a whole tenant at once.
+  - what: Details of the alternative product Kestrel is evaluating
+    reply: Not available in this case; Maya knows only that Kestrel is looking at one alternative.

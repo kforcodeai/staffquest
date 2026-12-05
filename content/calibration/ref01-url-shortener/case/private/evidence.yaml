@@ -1,0 +1,56 @@
+# Calibration reference case evidence. All items are simulated case data.
+items:
+  - id: redirect-traffic-profile
+    title: Prototype traffic and cache measurements, one week
+    cost: 0
+    origin: case_data
+    content: |
+      **Simulated case data. A one-week shadow prototype that mirrored the third-party shortener's traffic.**
+
+      | Measure | Daily average | Peak |
+      |---|---|---|
+      | Link creations | ~231/s (20 M/day) | ~690/s |
+      | Redirects | ~23,100/s (2 B/day) | ~69,000/s |
+
+      - Distinct links redirected per day: about 100 million.
+      - 80% of redirects go to links created in the last 7 days.
+      - Hit ratio of an in-memory LRU cache of link records, by cache size:
+
+      | Cache size | Hit ratio |
+      |---|---|
+      | 10 GB | 85% |
+      | 50 GB | 95% |
+      | 100 GB | 97% |
+
+  - id: storage-node-limits
+    title: Datastore, cache and CDN limits the team operates
+    cost: 0
+    origin: case_data
+    content: |
+      **Simulated case data. Limits of the configurations the team already runs.**
+
+      | Technology | Largest node or account limit the team runs | Measured throughput |
+      |---|---|---|
+      | PostgreSQL | 4 TB usable storage per node; primary + 2 replicas | ~20,000 indexed point reads/s and ~5,000 inserts/s per node |
+      | Redis | 64 GB memory per node; primary + 1 replica | ~100,000 simple ops/s per node |
+      | Managed key-value store | No practical storage limit; account limits of 100,000 reads/s and 10,000 writes/s per table | Single-digit ms reads, strongly consistent reads available |
+      | Global CDN | Honours `Cache-Control` on any response. Purge by URL takes ~1–2 min. Access logs stream to Plumtrail's pipeline with ~5 min delay | — |
+
+  - id: abuse-takedown-policy
+    title: Trust and Safety requirements for disabled links
+    cost: 0
+    origin: case_data
+    content: |
+      **Simulated case data.**
+
+      - About 2,000 links are disabled per day, mostly for phishing.
+      - A disabled link must stop redirecting within **5 minutes** of the disable action. Instead it should show a "link disabled" page with HTTP 410 or 404.
+      - The time from the disable action to the first blocked redirect is audited monthly from a sample.
+
+unavailable:
+  - what: CDN pricing or a measured CDN hit ratio for redirects
+    reply: Not available in this case. State an assumption if you need one.
+  - what: Geographic distribution of recipients
+    reply: Not available in this case.
+  - what: Bot or click-fraud rates
+    reply: Not available in this case.

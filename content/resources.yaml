@@ -1,0 +1,137 @@
+# Curated starter resources (plan §9). Availability checked 10 November 2026.
+# The Judge may only recommend ids from this file — never a generated title or link.
+version: 1
+resources:
+  - id: ddia
+    title: Designing Data-Intensive Applications (author site)
+    url: https://dataintensive.net/
+    need: Data-system trade-offs and deeper design
+    suggested_use: Select material on data models, replication, partitioning, or processing to answer a specific design question; book access is optional
+    sections: [Data models, Replication, Partitioning, Transactions, Stream processing]
+    free: false
+    checked: "2026-11-10"
+  - id: sre-nalsd
+    title: "Google SRE Workbook: Non-Abstract Large System Design"
+    url: https://sre.google/workbook/non-abstract-design/
+    need: Quantitative system design
+    suggested_use: Practise connecting assumptions, resource estimates, design choices, and failure requirements
+    sections: [Basic design, Scaled design, Evaluation]
+    checked: "2026-11-10"
+  - id: ostep
+    title: "Operating Systems: Three Easy Pieces"
+    url: https://pages.cs.wisc.edu/~remzi/OSTEP/
+    need: Processes, memory, and concurrency
+    suggested_use: Start with Processes, Concurrency and Threads, or the relevant memory chapter
+    sections: [Processes, Concurrency and Threads, Address Spaces, Scheduling]
+    checked: "2026-11-10"
+  - id: node-event-loop
+    title: "Node.js: Don't Block the Event Loop"
+    url: https://nodejs.org/learn/asynchronous-work/dont-block-the-event-loop
+    need: Event loops and asynchronous work
+    suggested_use: Trace what executes on the event loop and predict the effect of blocking work
+    checked: "2026-11-10"
+  - id: node-worker-threads
+    title: Node.js worker threads
+    url: https://nodejs.org/api/worker_threads.html
+    need: CPU execution models
+    suggested_use: Compare an application thread pool with process-based execution and asynchronous I/O
+    checked: "2026-11-10"
+  - id: postgres-explain
+    title: "PostgreSQL: Using EXPLAIN"
+    url: https://www.postgresql.org/docs/current/using-explain.html
+    need: Query performance
+    suggested_use: Inspect a supplied plan and connect it to the access pattern and data size
+    checked: "2026-11-10"
+  - id: redis-expire
+    title: Redis EXPIRE
+    url: https://redis.io/docs/latest/commands/expire/
+    need: Cache expiry
+    suggested_use: Distinguish expiry from eviction and discuss how key purpose and freshness requirements affect policy
+    checked: "2026-11-10"
+  - id: redis-eviction
+    title: Redis eviction
+    url: https://redis.io/docs/latest/develop/reference/eviction/
+    need: Cache memory policy
+    suggested_use: Compare eviction policies against the key's purpose
+    checked: "2026-11-10"
+  - id: docker-resources
+    title: Docker resource constraints
+    url: https://docs.docker.com/engine/containers/resource_constraints/
+    need: Container budgets
+    suggested_use: Interpret resource configuration and supplied observations of CPU or memory behavior
+    checked: "2026-11-10"
+  - id: k8s-resources
+    title: Kubernetes requests and limits
+    url: https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/
+    need: Pod resources
+    suggested_use: Explain placement and execution budgets
+    checked: "2026-11-10"
+  - id: k8s-hpa
+    title: Kubernetes Horizontal Pod Autoscaling
+    url: https://kubernetes.io/docs/concepts/workloads/autoscaling/horizontal-pod-autoscale/
+    need: Scaling signals
+    suggested_use: Explain scaling signals and readiness constraints
+    checked: "2026-11-10"
+  - id: jenkinsfile
+    title: "Jenkins: Using a Jenkinsfile"
+    url: https://www.jenkins.io/doc/book/pipeline/jenkinsfile/
+    need: Build and delivery workflows
+    suggested_use: Trace build, test, and deploy stages in a concrete pipeline
+    checked: "2026-11-10"
+  - id: mit-6-5840
+    title: MIT 6.5840 Distributed Systems
+    url: https://pdos.csail.mit.edu/6.5840/
+    need: Distributed systems depth
+    suggested_use: Select a lecture or reading on replication, consistency, or fault tolerance; labs optional
+    checked: "2026-11-10"
+  - id: rfc-9110
+    title: "RFC 9110: HTTP Semantics"
+    url: https://www.rfc-editor.org/rfc/rfc9110
+    need: HTTP semantics
+    suggested_use: Consult the relevant method or idempotency section when a client/server design depends on it
+    sections: ["9.2.2 Idempotent Methods", "10.2.3 Retry-After"]
+    checked: "2026-11-10"
+  - id: sre-troubleshooting
+    title: "Google SRE: Effective Troubleshooting"
+    url: https://sre.google/sre-book/effective-troubleshooting/
+    need: Investigation method
+    suggested_use: Compare a case investigation with observation, hypothesis, testing, and mitigation practices
+    checked: "2026-11-10"
+  - id: swe-bench
+    title: SWE-bench dataset guide
+    url: https://www.swebench.com/SWE-bench/guides/datasets/
+    need: Historical repository bug tasks
+    suggested_use: Consider one suitable issue, base revision, and evaluator test set as a Repo Dive source
+    checked: "2026-11-10"
+  - id: sdi-xu
+    title: System Design Interview — Alex Xu (overview and contents)
+    url: https://blog.bytebytego.com/p/system-design-interview-books-volume
+    need: Interview structure and practice
+    suggested_use: If available, read Volume 1's interview-framework chapter, then practise leading a fresh mock
+    free: false
+    checked: "2026-11-10"
+  - id: staff-engineers-path
+    title: The Staff Engineer's Path — Tanya Reilly
+    url: https://www.noidea.dog/staff
+    need: Technical leadership and judgment
+    suggested_use: Select material on project execution and choosing valuable work
+    free: false
+    checked: "2026-11-10"
+  - id: staffeng-book
+    title: Staff Engineer — Will Larson
+    url: https://staffeng.com/book/
+    need: Technical leadership and judgment
+    suggested_use: Connect a chapter on choosing work to a campaign or work-journal decision
+    checked: "2026-11-10"
+  - id: hf-rag-eval
+    title: "Hugging Face: RAG Evaluation"
+    url: https://huggingface.co/learn/cookbook/en/rag_evaluation
+    need: AI evaluation design
+    suggested_use: Distinguish retrieval and answer-quality evaluation; check current APIs before adopting code
+    checked: "2026-11-10"
+  - id: anthropic-agents
+    title: "Anthropic: Building effective agents"
+    url: https://www.anthropic.com/research/building-effective-agents
+    need: AI execution design
+    suggested_use: Compare workflow and agent choices; discuss cost and latency
+    checked: "2026-11-10"

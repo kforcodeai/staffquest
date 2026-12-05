@@ -1,0 +1,147 @@
+# Conditional events for C10. The coordinator selects at most one per commit; no default_event —
+# a decision that fits no trigger stays pending and the Staff Engineer probes it instead.
+events:
+  - id: fix-update-path-scope
+    trigger: >-
+      The learner commits to changing how article edits reach the index (e.g. fixing change detection or
+      classification in the ingestion worker, comparing content hashes or revisions, or restoring a
+      reconciliation pass) together with re-indexing or backfilling affected content — whether scoped to
+      Kestrel only or platform-wide. Not a rollback of the ingestion release (see rollback-unpublish).
+    speaker: Arjun
+    script: |
+      *New information — simulated case data.*
+
+      **Wednesday 11 November.** The fix is deployed and Kestrel's content is rebuilt. Leena re-asked her 18 flagged questions: the 11 answers that contradicted the cited article now match it. The four questions with no article behind them (Care+ transfers, Mexico, PayPal, price-matching) still get confident answers.
+
+      **Arjun:** "Nice work. Two things before I'm comfortable calling this done.
+
+      First, Fernhill Dental Supply opened a ticket this morning: *'AI answers are quoting our old sterilisation-supply prices.'* A quick count shows they're not alone — roughly 9,400 articles across 61 tenants have stored content older than what's in the CMS. If you've already planned the platform backfill, I just need to know when it runs and what it does to live ingestion.
+
+      Second — we found this from a customer email, three weeks in. Nothing told us. What catches this next time, who owns it, and what's the threshold? I don't want a page for every slow article, but I need something."
+    tests: >-
+      Whether the decision's scope and verification extend beyond the one complaining tenant, and whether the
+      learner adds detection for this failure class (revision lag / reconciliation with an owner and threshold)
+      rather than only repairing the instance. Also whether they keep Leena's remaining abstention concern visible.
+    campaign_effects:
+      engineering_time: "≈ 8–12 of the week's remaining engineer-hours for fix, Kestrel rebuild and platform backfill; a freshness check or reconciliation job adds ≈ 4–6 h (estimate)"
+      operating_cost: "Negligible: re-embedding ≈ 9,400 articles (≈ 70,500 chunks) ≈ $0.63 one-off; ≈ 35 min of shared embedding throughput (estimate)"
+      customer_commitments:
+        - "Kestrel renewal meeting Mon 16 Nov: show before/after on Leena's flagged questions or a graded sample"
+        - "Fernhill Dental Supply ticket: reply with cause and fix date"
+      maintenance:
+        - "Index freshness check (CMS revision vs indexed revision) needs an owner, a threshold and a runbook"
+      risks:
+        - "Unanswerable questions still get confident answers (Leena's abstention concern)"
+        - "Tenants other than Kestrel served outdated content from 20 Oct until the backfill completes"
+
+  - id: one-off-reindex-drifts
+    trigger: >-
+      The learner commits to re-indexing or re-embedding Kestrel's content (once, or as a manual step) as the
+      intervention, without changing how future edits reach the index and without scheduling recurring
+      re-indexing.
+    speaker: Leena
+    script: |
+      *New information — simulated case data.*
+
+      **Thursday 12 November.** **Leena:** "Good news first: the examples on my sheet are fixed — prices, holiday returns, warranty, all of them match the articles now.
+
+      But Kestrel's content team updated *Holiday shipping cutoffs* (KB-1902) yesterday afternoon — their carrier moved the ground cutoff from 15 December to 11 December — and this morning the widget told two customers they had until the 15th. The citation card says *Updated 11 Nov*, so the agents believed it. Dana's team spotted it before I did.
+
+      Is this going to happen every time they edit something? Because they edit a lot."
+    tests: >-
+      Whether the learner distinguished repairing the symptom (outdated stored content) from fixing the path that
+      produces it, and whether their verification would have caught a recurrence after the re-index.
+    campaign_effects:
+      engineering_time: "Re-index ≈ 0.5 h already spent; fixing the update path still needed (≈ 4 h estimate) plus re-verification"
+      operating_cost: "Negligible: each Kestrel re-index ≈ $0.09 of embeddings (estimate)"
+      customer_commitments:
+        - "Kestrel expects correct holiday-shipping answers before the renewal meeting Mon 16 Nov"
+      maintenance:
+        - "Until the update path is fixed, someone must re-index Kestrel after edits or on a schedule"
+      risks:
+        - "Every Kestrel edit after the re-index is again served from outdated content"
+        - "Other tenants are untouched by a Kestrel-only re-index"
+
+  - id: bigger-model-or-reranker
+    trigger: >-
+      The learner commits to a larger model, a reranker, or another generation- or ranking-quality upgrade as the
+      main intervention for Kestrel this week (with or without a trial first).
+    speaker: Leena
+    script: |
+      *New information — simulated case data.*
+
+      **Thursday 12 November.**
+
+      - *If the larger model was switched on for Kestrel:* **Leena:** "Agents say the widget feels slower, and three of them have switched agent-assist suggestions off." Kestrel's p95 was 4.6 s on Wednesday and 4.5 s on Thursday against the 4.0 s objective. **Arjun**, relaying finance: "At Kestrel's ≈ 90,000 answers a month this adds about $1,000 a month. If other tenants ask for the same, all 140 would put us near $18,000 a month against a $6,500 budget."
+      - *If the reranker was chosen:* **Arjun:** "Integration is about 60% done. My 24–32 hour estimate doesn't fit what's left of the week, and I don't want to ship it to production half-tested on a Friday. The prototype adds about a third of a second at p95 and ≈ $180 a month for Kestrel — ≈ $2,400 a month if we turn it on everywhere."
+
+      **Leena**, either way: "I re-asked my 18 flagged questions on the new setup. The same 11 are still wrong — '$9.99', 'thirty-day returns', 'two-year motor warranty'. It's the same wrong answer, just slower or better formatted. What am I telling Dana?"
+    tests: >-
+      Whether the intervention was checked against the observed failure mechanism, and against the latency,
+      operating-cost and engineering-time budgets, before committing; and whether the learner revises the
+      decision when the evidence shows it didn't change the failures.
+    campaign_effects:
+      engineering_time: "Larger model: ≈ 1 h to switch a per-tenant flag. Reranker: 24–32 h to productionise, exceeding the remaining week (estimate)"
+      operating_cost: "Larger model ≈ +$1,000/month for Kestrel (≈ $0.0152 vs $0.0040 per answer); reranker ≈ +$180/month for Kestrel, ≈ +$2,400/month platform-wide (estimate)"
+      customer_commitments:
+        - "Kestrel latency objective (p95 ≤ 4.0 s) breached while the larger model is on"
+        - "Renewal meeting Mon 16 Nov with Leena's examples still unresolved"
+      maintenance:
+        - "A new model tier or paid reranking component to operate, budget and monitor"
+      risks:
+        - "Original failures unresolved before the renewal decision"
+        - "Agents disabling agent assist reduces adoption further"
+
+  - id: measure-first-thursday
+    trigger: >-
+      The learner commits to building an evaluation set or running further measurement before changing anything
+      in production — no mitigation is planned to reach Kestrel until the measurement is complete.
+    speaker: Maya
+    script: |
+      *New information — simulated case data.*
+
+      **Tuesday 10 November, afternoon.** **Maya:** "Dana called. She appreciated that we're taking it seriously, but she's asked for a check-in on **Thursday at 15:00**, and she was blunt: *'I don't need a scorecard. I need my agents to stop getting wrong answers before Monday. What will be different for them on Thursday?'*
+
+      Arjun tells me the eval set alone is about 10 of our 40 hours. What can we honestly show her on Thursday — and what does the eval set get us that a smaller check wouldn't? I need to explain that in one sentence."
+    tests: >-
+      Whether measurement is sequenced with a timely, reversible mitigation, and whether the learner can explain
+      the value of an eval set (before/after proof, regression check for future changes) to a non-technical
+      stakeholder under time pressure.
+    campaign_effects:
+      engineering_time: "Eval set ≈ 10 h of the 16 h investigation allowance; re-runs ≈ 20 min and ≈ $2 each thereafter (estimate)"
+      operating_cost: "≈ $2 of model and judge tokens per eval run (estimate)"
+      customer_commitments:
+        - "Kestrel check-in Thu 12 Nov 15:00 — a visible change is expected"
+        - "Renewal meeting Mon 16 Nov"
+      maintenance:
+        - "The eval set needs an owner and periodic refresh as Kestrel's articles change"
+      risks:
+        - "No production change for Kestrel before Thursday if measurement overruns"
+
+  - id: rollback-unpublish
+    trigger: >-
+      The learner commits to rolling back the ingestion worker (or a set of recent deploys that includes it) to
+      its previous version.
+    speaker: Leena
+    script: |
+      *New information — simulated case data.*
+
+      **Monday evening** the ingestion worker was rolled back. The nightly reconciliation at 03:00 UTC on Tuesday re-ingested 131 Kestrel articles; by Wednesday the answers on Leena's sheet that contradicted their articles match them again.
+
+      **Thursday 12 November.** **Leena:** "Something new. Kestrel ended its Care+ launch promo at 09:00 today and unpublished *Care+ launch promo: first month free* (KB-3118). The widget kept offering the free month for the rest of the day — 37 answers — and two customers are now demanding it. Dana's asking whether we're going to honour them."
+
+      **Arjun:** "And Halden Pharmacy's compliance lead emailed. They moved to the new sync specifically so recalled-product articles disappear within minutes. Since Monday a recall notice takes until the nightly cleanup. What's the plan for getting back to the new version — and what did we know about this before we rolled back?"
+    tests: >-
+      Whether the rollback decision considered what else the rolled-back release delivered (fast unpublish/delete
+      propagation) and included a roll-forward plan; and how the learner handles a customer-facing consequence of
+      a reversible but incomplete mitigation.
+    campaign_effects:
+      engineering_time: "Rollback ≈ 1 h; roll-forward with a fix still needed (≈ 4 h estimate) plus re-verification"
+      operating_cost: "Embedding calls return to pre-20-Oct levels (≈ 2,900/day platform-wide; a few dollars a month) (estimate)"
+      customer_commitments:
+        - "Kestrel: decide with Dana whether to honour the 37 promo answers"
+        - "Halden Pharmacy: unpublished articles removed within minutes, as before the rollback"
+      maintenance:
+        - "Two sync paths (polling + reconciliation vs change events) to reconcile before rolling forward"
+      risks:
+        - "Unpublished or deleted content stays answerable for up to ≈ 24 h while rolled back"

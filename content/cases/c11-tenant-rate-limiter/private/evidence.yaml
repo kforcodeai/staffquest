@@ -1,0 +1,170 @@
+# Evidence catalogue for c11. All items are simulated case data (origin: case_data).
+# No budget in this case, so every cost is 0.
+items:
+  - id: tier-traffic-profile
+    title: Traffic by plan and endpoint class, peak hour (30-day typical)
+    cost: 0
+    origin: case_data
+    content: |
+      **Simulated case data. Typical weekday peak hour, 14:00–15:00 UTC, averaged over the last 30 days.**
+
+      | Plan | Tenants | Active in peak hour | Peak req/s | Share | Mean req/s per active tenant |
+      |---|---|---|---|---|---|
+      | Free | 9,000 | ~2,500 | ~6,000 | 10% | ~2.4 |
+      | Growth | 2,800 | ~2,100 | ~21,000 | 35% | ~10 |
+      | Enterprise | 200 | ~190 | ~33,000 | 55% | ~174 |
+      | **Total** | 12,000 | ~4,790 | **~60,000** | 100% | |
+
+      Daily average across all hours: about 20,000 req/s.
+
+      | Endpoint class | Share of requests | Peak req/s | Approx. backend cost per request |
+      |---|---|---|---|
+      | Reads (status, fetch) | 70% | ~42,000 | ~5 ms database time |
+      | Writes (create, update, send) | 25% | ~15,000 | ~20 ms database time |
+      | PDF render | 5% | ~3,000 | ~400 ms render-pool CPU |
+
+      The render pool serves about 5,000 renders/s before requests queue.
+
+      Tenants whose busiest one-second rate in the hour exceeded their published **sustained** limit at least once: Free 310, Growth 64, Enterprise 9.
+      Tenants whose busiest one-second rate exceeded **2×** their sustained limit: Free 41, Growth 14, Enterprise 0.
+      (Today these requests are mostly admitted. See the current limiter.)
+
+  - id: top-tenant-trace
+    title: Per-second request trace for selected busy tenants, one peak hour
+    cost: 0
+    origin: case_data
+    content: |
+      **Simulated case data. One weekday peak hour, per-second request counts per tenant (all API keys combined).**
+
+      | Tenant | Plan / sustained limit | Mean req/s | p99 of 1-s rate | Max 1-s rate | Pattern |
+      |---|---|---|---|---|---|
+      | E-017 | Enterprise / 5,000 | 4,200 | 6,400 | 6,800 | Steady base with 1–3 s spikes about every 4 minutes; 70% reads |
+      | E-102 | Enterprise / 2,000 | 1,500 | 1,900 | 2,100 | Steady |
+      | E-044 | Enterprise / 1,000 | 820 | 1,250 | 1,350 | 2-second spikes about 5 times an hour, during their own deploys |
+      | G-1290 | Growth / 100 | 75 | 900 | 940 | Idle for ~55 s, then ~900 req/s for ~5 s at the start of every minute (≈4,500 requests per minute); a scheduled sync job; reads and writes |
+      | G-0877 | Growth / 100 | 72 | 95 | 110 | Steady |
+      | F-55120 | Free / 10 | 10 | 20 | 20 | 20 requests within ~50 ms, every 2 seconds |
+
+      How E-017 spreads across gateway replicas (40 replicas): each replica sees on average ~105 req/s from E-017. Over one-second intervals the per-replica count varies by about ±30% around that mean.
+
+  - id: redis-cluster-benchmark
+    title: Shared Redis cluster benchmark, utilization and failover drill
+    cost: 0
+    origin: case_data
+    content: |
+      **Simulated case data. Benchmark run by the platform team on the production-equivalent staging cluster; utilization from production.**
+
+      **Topology:** Redis 7 Cluster, 6 primary shards and 6 replicas across 3 AZs, with asynchronous replication. Each key belongs to one hash slot, so it lives on exactly one shard. Each shard has 16 GB of memory, with about 6 GB used.
+
+      **Current load:** sessions and the feature-flag cache use about 25% CPU per shard at peak, spread fairly evenly.
+
+      **Throughput per shard (each shard alone, 100% CPU):**
+      | Operation | Saturation throughput per shard |
+      |---|---|
+      | GET / INCR / simple SET | ~120,000 ops/s |
+      | Token-bucket Lua script via EVALSHA (HMGET + HSET + PEXPIRE on one key; reads TIME) | ~50,000 calls/s |
+
+      CPU scales roughly linearly with calls up to saturation, so 10,000 script calls/s costs about 20% of one shard's CPU.
+
+      **Latency measured from a gateway replica (network + server):**
+      | Shard CPU | p50 | p99 |
+      |---|---|---|
+      | up to ~70% | 0.3 ms | ≤ 1.0 ms |
+      | 70–85% | 0.5 ms | 1–3 ms |
+      | above 85% | 1 ms+ | 3 ms+, spikes to ~10 ms |
+
+      Round trip gateway → Redis with an idle server: median 0.25 ms, p99 0.9 ms.
+
+      **Failover drill (last quarter, 3 runs):** the primary process was killed and replica promotion took 11 s, 14 s and 19 s. During promotion, every command to that shard errored or timed out. After promotion, writes acknowledged in roughly the last 100–400 ms before the kill were missing, because replication is asynchronous.
+
+  - id: incident-timeline
+    title: Incident timeline, API degradation last month
+    cost: 0
+    origin: case_data
+    content: |
+      **Simulated case data. Post-incident review timeline. All times are UTC on a weekday. Total traffic at the time was about 60,000 req/s.**
+
+      | Time | Observation |
+      |---|---|
+      | 14:02 | Tenant G-2231 (Growth, limit 100 req/s) starts a new bulk job to render 200,000 documents. The job runs on 30 worker hosts with 200 concurrent requests each, a 250 ms client timeout and immediate retry on timeout or error. |
+      | 14:03 | The tenant's offered load reaches about 24,000 req/s. The gateways admit about 4,000 req/s from G-2231 and return 429 to the rest. |
+      | 14:05 | The render pool receives about 7,000 renders/s against roughly 5,000 renders/s of capacity, and its queue grows. Render p99 rises from 0.9 s to 6 s. Renders whose client already timed out keep running, because there is no cancellation. |
+      | 14:09 | Gateway CPU reaches 75%. The autoscaler grows the fleet from 40 to 60 replicas. Admitted traffic from G-2231 rises to about 6,000 req/s. Upstream timeouts on render and document endpoints start returning 5xx to all tenants. Retries from other tenants' SDKs add about 10% extra load. |
+      | 14:15 | An availability burn-rate alert pages on-call. |
+      | 14:31 | On-call identifies G-2231 from gateway logs. |
+      | 14:40 | On-call disables G-2231's API key by hand. |
+      | 14:47 | The render backlog drains and the 5xx rate returns to baseline. |
+
+      **Impact:** about 7% of all API requests returned 5xx from 14:09 to 14:47 (38 minutes). Read and write endpoints were affected as well as render, because they share the document database connection pool with the render workers.
+
+      **Action item recorded:** "Fix tenant rate limiting so this can't recur." No design was agreed.
+
+  - id: current-limiter-code
+    title: Current gateway limiter code and configuration excerpt
+    cost: 0
+    origin: case_data
+    content: |
+      **Simulated case data. Excerpt from the gateway repository, `internal/limit/limiter.go`.**
+
+      ```go
+      // Per-replica, in-process fixed window limiter.
+      type windowCounter struct {
+          windowStart int64 // unix seconds
+          count       int64
+      }
+
+      func (l *Limiter) Allow(tenantID string, plan Plan) bool {
+          now := time.Now().Unix()
+          l.mu.Lock()
+          defer l.mu.Unlock()
+          c := l.counters[tenantID]
+          if c == nil || c.windowStart != now {
+              c = &windowCounter{windowStart: now}
+              l.counters[tenantID] = c
+          }
+          c.count++
+          return c.count <= plan.SustainedRPS // limit from tenant-config, cached 60 s
+      }
+      ```
+
+      ```yaml
+      # gateway config (excerpt)
+      limiter:
+        enabled: true
+        response_status: 429
+        retry_after_header: false
+      redis:
+        command_timeout_ms: 1000
+        pool_size_per_node: 32
+      autoscaling: { min: 24, max: 80, target_cpu: 60 }
+      max_inflight_requests_per_replica: 4000
+      ```
+
+  - id: gateway-fleet-metrics
+    title: Gateway fleet dashboard, last 7 days
+    cost: 0
+    origin: case_data
+    content: |
+      **Simulated case data.**
+
+      - Replicas: about 24 overnight and about 40 at the weekday peak, with a 7-day maximum of 44. A new replica takes about 90 s from scale-up decision to serving traffic.
+      - Peak throughput per replica: about 1,500 req/s.
+      - The load balancer routes by least outstanding requests, with no tenant affinity. Clients use keep-alive, but routing is per request.
+      - Gateway-added p99 latency is 3.0 ms: TLS/auth 1.6 ms, routing 0.6 ms, current limiter < 0.01 ms, other 0.8 ms.
+      - Gateway CPU at peak is about 55%. Memory per replica is 1.2 GB of a 4 GB limit.
+      - Clock skew between replicas is at most about 40 ms (NTP).
+      - Overall API p99 for non-render requests: 180 ms at peak (target 400 ms).
+
+unavailable:
+  - what: Revenue or contract value per tenant
+    reply: Not available in this case. Treat all Enterprise contracts as commercially important.
+  - what: Load test results for a new limiter design
+    reply: No new limiter has been built, so there are no load test results. The Redis benchmark is the closest measurement.
+  - what: Retry and backoff behaviour of tenant clients in general
+    reply: Only known for the official SDKs (honour Retry-After, exponential backoff, about 40% of volume) and for the incident tenant.
+  - what: Pricing or benchmarks of a managed rate-limiting product or another data store
+    reply: Not available in this case. You may reason about one qualitatively.
+  - what: Multi-region traffic or a regional split of tenants
+    reply: There is only one region today, so no such data exists.
+  - what: Per-second traces for all tenants
+    reply: Only the selected busy tenants were extracted. The plan-level profile covers the rest.

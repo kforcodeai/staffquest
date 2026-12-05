@@ -1,0 +1,49 @@
+id: c10-kb-renewal
+version: 1
+title: Knowledge-base renewal
+summary: A customer is deciding whether to keep CedarDesk's AI answer feature after a run of unreliable answers. Investigate, choose an intervention, and show it working before the renewal meeting.
+kind: decision
+family: kb-quality
+modes: [guided, design_review, debugging]
+durations: [focused, full]
+topics:
+  - { id: llm-evals, depth_target: apply }
+  - { id: rag-retrieval, depth_target: analyze }
+  - { id: index-freshness, depth_target: analyze, hidden: true }  # naming it would hint at the cause
+  - { id: chunking-embeddings, depth_target: apply }
+  - { id: token-latency-budgets, depth_target: apply }
+  - { id: opportunity-cost, depth_target: apply }
+primary_dimensions:
+  - framing
+  - evidence_and_investigation
+  - alternatives_and_economics
+  - decision_and_verification
+  - quantitative_reasoning
+learning_objectives:
+  - Define answer quality in measurable terms that separate finding the right source, using it faithfully, and declining to answer when no source exists
+  - Choose observations that discriminate between competing explanations when investigation time is limited
+  - Estimate the latency, token-cost and engineering-time consequences of candidate interventions before committing to one
+  - Commit to a reversible intervention with success criteria, a rollback path and a revisit trigger, and defend it to stakeholders with different priorities
+stakeholders:
+  - name: Maya
+    role: Product Manager
+    priority: Keep Kestrel using AI Answers and restore their trust in it before the renewal meeting
+  - name: Arjun
+    role: Engineering Manager
+    priority: A reversible improvement that fits one engineer-week and the AI Answers operating budget
+  - name: Leena
+    role: Customer Support Lead
+    priority: Accurate answers with sources that actually say what the answer says, and an honest "I don't know" when the help center has no answer
+opening_speaker: Maya
+budget:
+  unit: engineer-hours
+  total: 16
+  note: >-
+    Case assumption. The team can give this problem one engineer-week (40 engineer-hours) between
+    Monday 9 and Friday 13 November. In challenge mode, 16 of those hours are the allowance for
+    investigation; whatever is left of the 40 is available for building, verifying and demonstrating
+    the chosen intervention. Investigation costs are fictional estimates, not universal timings.
+campaign:
+  id: cedardesk
+  episode: 1
+source: fictional

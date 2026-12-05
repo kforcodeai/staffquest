@@ -1,0 +1,50 @@
+diff --git a/src/queue.js b/src/queue.js
+index 493d60d..1615d83 100644
+--- a/src/queue.js
++++ b/src/queue.js
+@@ -173,6 +173,8 @@ export class MemoryQueue {
+     if (!found.ok) return found;
+     // The token stays the same; only the deadline moves.
+     found.job.leaseExpiresAt = this.#clock.now() + visibilityTimeoutMs;
++    // Keep the lease index in step, or the reaper still sees the old deadline.
++    this.#leases.set(id, found.job.leaseExpiresAt);
+     this.#metrics.inc('ferry_lease_extensions_total');
+     return { ok: true, expiresAt: found.job.leaseExpiresAt };
+   }
+@@ -238,6 +240,11 @@ export class MemoryQueue {
+     for (const { key: id } of this.#leases.popDue(now)) {
+       const job = this.#jobs.get(id);
+       if (!job || job.state !== 'leased') continue;
++      // The job's own deadline is authoritative; never reclaim a lease that is still live.
++      if (job.leaseExpiresAt !== null && job.leaseExpiresAt > now) {
++        this.#leases.set(id, job.leaseExpiresAt);
++        continue;
++      }
+ 
+       this.#log.warn('lease expired', {
+         id,
+diff --git a/test/unit/queue.test.js b/test/unit/queue.test.js
+index 50fb4ff..d638690 100644
+--- a/test/unit/queue.test.js
++++ b/test/unit/queue.test.js
+@@ -65,6 +65,20 @@ test('extend moves the deadline relative to now', async () => {
+   assert.equal(metrics.counter('ferry_lease_extensions_total'), 1);
+ });
+ 
++test('an extended lease is reclaimed only after its extended deadline', async () => {
++  const { clock, queue } = setup();
++  const { id } = queue.enqueue('x');
++  const lease = queue.lease({ visibilityTimeoutMs: VIS });
++  await clock.advance(10_000);
++  queue.extend(id, lease.token, VIS); // deadline 40s
++  await clock.advance(20_000); // original deadline (30s) passes
++  assert.equal(queue.reapExpired(), 0);
++  assert.equal(queue.get(id).state, 'leased');
++  await clock.advance(10_000); // 40s
++  assert.equal(queue.reapExpired(), 1);
++  assert.equal(queue.get(id).state, 'ready');
++});
++
+ test('an expired lease is reclaimed and redelivered', async () => {
+   const { clock, queue, metrics } = setup();
+   const { id } = queue.enqueue('x');

@@ -1,0 +1,20 @@
+{
+  "name": "@harbor/ferry",
+  "version": "1.6.0",
+  "description": "In-process job queue with leases, heartbeats, retries and a dead-letter queue.",
+  "type": "module",
+  "main": "./src/index.js",
+  "exports": {
+    ".": "./src/index.js"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "check-env": "node scripts/check-env.js",
+    "test": "node --test test/unit/*.test.js",
+    "example": "node examples/basic.js"
+  },
+  "license": "MIT",
+  "private": true
+}

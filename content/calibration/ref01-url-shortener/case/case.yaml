@@ -1,0 +1,34 @@
+# Judge calibration reference case (plan §18). Never shown to learners.
+id: ref01-url-shortener
+version: 1
+title: Campaign short links
+summary: Design the short-link and redirect service used in a messaging platform's SMS and email campaigns.
+kind: design
+family: url-shortener
+modes: [guided, design_review, mock]
+durations: [short, focused]
+topics:
+  - { id: unique-ids, depth_target: apply }
+  - { id: capacity-estimation, depth_target: apply }
+  - { id: storage-bandwidth, depth_target: apply }
+  - { id: access-patterns, depth_target: apply }
+  - { id: cache-policy, depth_target: apply }
+  - { id: invalidation, depth_target: explain }
+primary_dimensions:
+  - framing
+  - quantitative_reasoning
+  - technical_understanding
+  - alternatives_and_economics
+  - reliability_and_correctness
+learning_objectives:
+  - Turn campaign link requirements into explicit read, write, retention and latency targets
+  - Size the identifier space, storage and read path from stated volumes
+  - Choose an identifier scheme and storage and caching approach and justify them against alternatives
+  - Explain how the design meets its freshness and availability requirements
+stakeholders:
+  - name: Ines Duarte
+    role: Staff Engineer, Messaging Platform
+    priority: Fast, dependable redirects without an expensive or fragile system
+opening_speaker: Ines Duarte (Staff Engineer)
+calibration_only: true
+source: fictional

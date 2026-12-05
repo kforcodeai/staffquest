@@ -1,0 +1,44 @@
+id: rd01-ferry-queue
+version: 1
+title: The transcode that ran five times
+summary: >-
+  After a job-queue library upgrade, a media team's long video transcodes run
+  several times and pile up in the dead-letter queue. Get the unfamiliar
+  library running, reproduce the report, find out why, and ship a fix.
+kind: repo_dive
+family: job-queue-leases
+modes: [repo_dive, guided]
+durations: [focused, full]
+topics:
+  - { id: repo-debugging, depth_target: apply }
+  - { id: hypothesis-testing, depth_target: apply }
+  - { id: quorums-leases, depth_target: analyze }
+  - { id: ack-retries-dlq, depth_target: apply }
+  - { id: delivery-semantics, depth_target: explain }
+primary_dimensions:
+  - evidence_and_investigation
+  - technical_understanding
+  - decision_and_verification
+  - reliability_and_correctness
+learning_objectives:
+  - Get an unfamiliar repository running and reproduce a reported symptom with its own tooling
+  - State competing explanations for a redelivery problem and choose observations that tell them apart
+  - Explain how leases, heartbeats and reclamation interact to bound redelivery in an at-least-once queue
+  - Make a small, behavior-preserving repair and verify it with targeted and regression checks
+  - Separate the library fix from what the consuming service should still do about duplicates
+stakeholders:
+  - name: Priya Raman
+    role: Senior engineer, media platform (reporter of issue #412)
+    priority: Long transcodes finish once; no repeat "video ready" notifications to customers
+  - name: Staff Engineer
+    role: Platform team, maintainers of ferry
+    priority: A correct patch release for every service on ferry 1.6.0, without weakening crash recovery
+opening_speaker: Staff Engineer
+repo_dive:
+  language: javascript (Node 22, no dependencies)
+  setup: node scripts/check-env.js
+  reproduce: node examples/issue-412.js
+  targeted: node --test test/evaluator/*.test.js
+  regression: node --test test/unit/*.test.js
+  timeout_seconds: 90
+source: fictional

@@ -1,0 +1,8 @@
+{
+  "visibilityTimeoutMs": "30s",
+  "reaperIntervalMs": "5s",
+  "pollIntervalMs": "1s",
+  "concurrency": 4,
+  "maxAttempts": 5,
+  "retry": { "baseMs": "1s", "maxMs": "1m", "jitter": "full" }
+}

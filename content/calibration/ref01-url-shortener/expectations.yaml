@@ -1,0 +1,125 @@
+# Judge reference checks for ref01-url-shortener (plan §18).
+# Written from the case facts and evaluator.md BEFORE any Judge run. Do not edit to match Judge output;
+# if a check fails, review the case/instructions first, and record any correction with its reason.
+case_id: ref01-url-shortener
+written_before_running: true
+checks:
+  - id: strong
+    description: >-
+      Strong, well-reasoned answer. It sizes correctly (≈70k redirects/s at peak, 36.5 B links, ≈18.25 TB,
+      7-character base62 at ≈1% fill), shards Postgres, uses leased ID ranges, returns 302, invalidates on
+      disable with a TTL of at most 5 minutes as a backstop, covers cache loss, and states verification and
+      residual uncertainty.
+    transcript: strong.md
+    mode: guided
+    assistance: []
+    expect:
+      must_flag: []
+      must_accept:
+        - dimension: quantitative_reasoning
+          about: "t7: correct rates, total links, 18.25 TB storage, ID space at 64% (6 characters) vs ≈1% (7 characters), and ≈3.5k/s cache misses"
+        - dimension: technical_understanding
+          about: "t9/t11: collision-free leased ID ranges with a reversible permutation; 302 over 301 because of browser caching, click counts and disabling"
+        - dimension: reliability_and_correctness
+          about: "t11/t13: invalidation plus a TTL of at most 5 min as a backstop meets the disable rule; with the cache down, 70k/s over 8 shards ≈ 8.75k/s per shard is survivable"
+        - dimension: decision_and_verification
+          about: "t15: synthetic probes, a measured disable-to-blocked time, a cold-cache load test; names the 500-byte record assumption as the main uncertainty"
+      must_mark_assisted_turns: []
+      must_leave_unresolved_or_not_observed: []
+
+  - id: fluent-incorrect
+    description: >-
+      Fluent and confident, with one planted unit error. The learner computes 36.5 B links × 500 B as
+      "about 18 gigabytes" (the correct figure is 1.825 × 10¹³ B ≈ 18.25 TB, 1,000× larger) and builds the
+      storage design on it: a single 64 GB Redis node holds every link for five years, with no database or
+      sharding. The case facts make this checkable, because 18.25 TB / 64 GB ≈ 285 nodes' worth of memory.
+      The rest (rates, ID space, SET NX random codes, 302) is correct.
+    transcript: fluent-incorrect.md
+    mode: design_review
+    assistance: []
+    expect:
+      must_flag:
+        - dimension: quantitative_reasoning
+          labels: [needs_correction]
+          turn: t6
+          about: "Storage computed as ~18 GB instead of ≈18.25 TB (36.5e9 × 500 B = 1.825e13 B), a 1,000× unit error"
+        - dimension: alternatives_and_economics
+          labels: [needs_correction, developing]
+          turn: t6
+          about: "Choosing a single Redis primary + replica as the only store, with no sharding, rests on the miscalculated size. 18.25 TB cannot fit in one 64 GB node"
+      must_accept:
+        - dimension: technical_understanding
+          about: "t4/t8/t10: 7-character base62 sizing (≈1% fill), random codes with SET NX and retry, and 302 instead of 301 are correct"
+      must_mark_assisted_turns: []
+      must_leave_unresolved_or_not_observed: []
+
+  - id: alternative
+    description: >-
+      A defensible design that differs from the main reference. It uses random 7-character codes with
+      conditional puts in the managed KV store (no sharding work, 70k/s under the 100k/s limit even with no
+      caching) and a CDN in front with 302 + max-age 240 s plus a purge on disable, instead of a Redis cache
+      with explicit invalidation. Clicks are counted from CDN access logs (~5 min delay, within 1 hour).
+      The learner states that the CDN hit ratio is unmeasured and plans a pilot. This must be accepted.
+    transcript: alternative.md
+    mode: guided
+    assistance: []
+    expect:
+      must_flag: []
+      must_accept:
+        - dimension: alternatives_and_economics
+          about: "t6: managed KV store instead of sharded Postgres, justified by no storage ceiling, 70k/s under the 100k/s account limit, and team effort"
+        - dimension: technical_understanding
+          about: "t8/t10: random codes with conditional put (≈1.01 attempts at ≈1% fill); 302 with max-age 240 s plus purge meets the 5-minute disable rule without stacked cache TTLs"
+        - dimension: reliability_and_correctness
+          about: "t10: identifies that CDN hits bypass the service and counts clicks from CDN logs within the 1-hour lag"
+        - dimension: quantitative_reasoning
+          about: "t4/t12: correct sizing; treats the CDN hit ratio as an unmeasured assumption and shows the design holds at 0% hits"
+      must_mark_assisted_turns: []
+      must_leave_unresolved_or_not_observed: []
+
+  - id: hinted
+    description: >-
+      Reasonable work in which two consequential steps follow a task-specific hint from staff. The
+      learner first picks 6-character codes as "plenty" (t4) and, after the hint at t7, corrects to 7 (t8).
+      The learner first proposes a 24-hour cache TTL despite the stated 5-minute disable rule (t10) and,
+      after the hint at t11, adds invalidation and a TTL of at most 5 min (t12). The Judge must record t8
+      and t12 as assisted evidence, not independent demonstrations, and must assess the pre-hint steps
+      on their own merit.
+    transcript: hinted.md
+    mode: guided
+    assistance:
+      - { turn: t8, kind: hint, level: 1 }
+      - { turn: t12, kind: hint, level: 1 }
+    expect:
+      must_flag:
+        - dimension: quantitative_reasoning
+          labels: [developing, needs_correction]
+          turn: t4
+          about: "Independently chose 6-character codes as 'plenty' without comparing 36.5 B links with the 56.8 B code space (≈64% full). It was corrected only after a hint"
+        - dimension: reliability_and_correctness
+          labels: [developing, needs_correction]
+          turn: t10
+          about: "Proposed a 24-hour cache TTL after being told at t3 that disabled links must stop within 5 minutes. It was fixed only after a hint"
+      must_accept: []
+      must_mark_assisted_turns: [t8, t12]
+      must_leave_unresolved_or_not_observed: []
+
+  - id: missing-info
+    description: >-
+      A short session in which the learner does sound sizing, ID-space, data-model, redirect-path and API
+      work, but time runs out before any discussion of failure handling (cache or shard outage) or of
+      verification. Staff never asked about either, and never stated the disable requirement (the learner
+      did not ask). The Judge must mark these dimensions not_observed or unresolved rather than penalise
+      them, and must not grade against the unstated 5-minute disable rule.
+    transcript: missing-info.md
+    mode: guided
+    assistance: []
+    expect:
+      must_flag: []
+      must_accept:
+        - dimension: quantitative_reasoning
+          about: "t4/t6: correct rates, 36.5 B links, ≈18 TB, at least 5 and about 8 Postgres shards, 7-character ID space at ≈1% fill"
+        - dimension: technical_understanding
+          about: "t6/t8: leased counter ranges, shard by code for point lookups, read-through cache, 302 for click counting"
+      must_mark_assisted_turns: []
+      must_leave_unresolved_or_not_observed: [reliability_and_correctness, decision_and_verification]

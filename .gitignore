@@ -1,0 +1,8 @@
+node_modules/
+dist/
+!daily-practice/dist/
+!daily-practice/dist/**
+data/
+.env
+*.log
+.DS_Store

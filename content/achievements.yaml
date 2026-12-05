@@ -1,0 +1,27 @@
+# Evidence-based achievements (plan §13). Each is awarded once, with an evidence link.
+version: 1
+achievements:
+  - id: useful-estimate
+    name: Useful Estimate
+    condition: A defensible calculation with stated assumptions and sensitivity to the most uncertain input
+  - id: changed-with-evidence
+    name: Changed with Evidence
+    condition: A substantive revision of a decision prompted by new evidence or a changed constraint, with the reason stated
+  - id: failure-considered
+    name: Failure Considered
+    condition: Found and handled a relevant failure path before being prompted
+  - id: transferred
+    name: Transferred
+    condition: Independently applied a previously observed concept in a different system or context
+  - id: cheap-discriminator
+    name: Cheap Discriminator
+    condition: Chose a low-cost observation that distinguished between competing explanations
+  - id: right-sized
+    name: Right-Sized
+    condition: Justified a simpler approach or a deferral under the actual constraints instead of a larger build
+  - id: verified-fix
+    name: Verified Fix
+    condition: Reproduced a repository issue, patched it, and passed the targeted and regression checks
+  - id: clear-recap
+    name: Clear Recap
+    condition: Delivered a coherent recap of requirements, design, trade-offs and open risks in a mock interview
