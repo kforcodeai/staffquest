@@ -53,9 +53,44 @@ The prior notebook offered useful recall and daily notes, but learners had to fi
 | 6. Observability and SRE | Weeks [3](../daily-practice/dist/index.html#field-03), [12](../daily-practice/dist/index.html#field-12) and [18](../daily-practice/dist/index.html#field-18) connect telemetry and profiling to SLOs, actionable alerts, incident leadership and prevention. |
 | 7. Data infrastructure | Weeks [9–11](../daily-practice/dist/index.html#field-09) and [19–21](../daily-practice/dist/index.html#field-19) connect transactional, cache, streaming and analytical storage by latency, consistency, cost and recovery. |
 | 8. Whole-platform flows | [System map](../daily-practice/dist/index.html#system) links request, release, telemetry and event journeys to [ten operational flows](../daily-practice/dist/guides/platform-map.html#ten-operational-flows). |
-| 9. Distributed systems and judgment | Weeks [19–24](../daily-practice/dist/index.html#field-19) apply consistency, coordination, capacity and recovery through the [cloud practicum](../daily-practice/dist/guides/cloud-practicum.html) and the Decision Desk. |
+| 9. Distributed systems and judgment | Weeks [19–24](../daily-practice/dist/index.html#field-19) apply consistency, coordination, capacity and recovery through the [cloud practicum](../daily-practice/dist/guides/cloud-practicum.html) and the Decision Desk. All 12 “when should we…?” questions have a [judgment call](../daily-practice/dist/index.html#mindset) with a context where the fashionable answer loses: scaling, queues, monoliths, caching, sync/async, sharding, build vs buy, Kubernetes, service mesh, optimise vs capacity, unknown dependencies, and premature optimisation. |
 | 10. Practice methodology | The weekly loop uses prediction, mechanism, experiment, mitigation, verification and transfer. The [toolbox](../daily-practice/dist/guides/toolbox.html) connects a tool and its limits to the question it can answer. |
 | 11. Production engineering labs | Run [Checkout on call](../daily-practice/dist/guides/checkout-lab.html) and the [order worker](../daily-practice/dist/guides/order-worker.html) locally. Use prepared platforms for Kubernetes, cloud and unfamiliar faults. The [capstone](../daily-practice/dist/guides/ownership.html) requires a reviewed change, release proof, incident response and a handoff. |
-| 12. Staff-level mindset | [Decision Desk](../daily-practice/dist/index.html#decisions) asks for impact, evidence, a plan, a credible alternative and verification before review. Cases include product sequencing, architecture simplicity and constructive review, migration safety, data freshness, and incident leadership. The [checkout mock](../daily-practice/dist/guides/interview-prep.html#checkout-mock) transfers these skills to coding, diagnosis, design and collaboration. |
+| 12. Staff-level mindset | The [Staff Mindset Gym](../daily-practice/dist/index.html#mindset) has one rep for each of the 18 listed skills (see below). [Decision Desk](../daily-practice/dist/index.html#decisions) asks for impact, evidence, a plan, a credible alternative and verification before review. Cases include product sequencing, architecture simplicity and constructive review, migration safety, data freshness, and incident leadership. The [checkout mock](../daily-practice/dist/guides/interview-prep.html#checkout-mock) transfers these skills to coding, diagnosis, design and collaboration. |
 
 Lab execution uses synthetic data. Simulations build reasoning evidence, while the observed practical gates require an actual system exercise and reviewer. The local worker models the external effect in a separate SQLite database, so the learner can prove the two durable boundaries without a broker or cloud account. The cloud practicum uses a prepared environment for actual deployment and recovery.
+
+## Staff Mindset Gym (added 5 December 2026)
+
+**Finding.** The technical topics in the growth guide were almost fully covered. A scripted check matched 391 of 407 concepts in the app, and most misses were spelling differences. Section 12 was different. The skill the program cares most about appeared only implicitly, inside open-text decision cases. There was no deliberate practice for premortems, back-of-envelope estimates, design-doc review, reversibility or prioritisation. Section 9’s “when should we…?” questions were not taught directly. The site was also text-heavy, with no diagrams and no sense of progress.
+
+**Change.** A new **Staff mindset** section (`#mindset`) with 30 short reps:
+
+- **18 mindset reps**, one per Section 12 skill, grouped into *See clearly*, *Decide well* and *Lead & communicate*.
+- **12 judgment calls**, one per Section 9 question.
+
+Each rep follows the same pattern:
+
+1. **The move**: one sentence.
+2. **A diagram**: a causal chain, flow, loop, 2×2 or bar comparison.
+3. **Junior vs staff**: how each one sounds.
+4. **Questions staff engineers ask.**
+5. **A realistic scenario** (GCP/GKE, NestJS, Redis, Pub/Sub, Postgres, agent runtimes) where several options are technically valid.
+
+The learner must commit before the analysis opens. That means a choice or arrangement, written reasoning, and confidence for choice drills. The reveal shows cost, complexity and risk for every option, the strongest call *for this context*, what would flip the answer, an interview transfer note, and links to the related field-guide weeks.
+
+| Format | Skills practised |
+|---|---|
+| Make the call (choose + justify + confidence) | First principles, incomplete information, second-order effects, trade-offs, complexity, constructive challenge, 11 judgment calls |
+| Sort it | Diagnostic questions, symptom vs amplifier vs root cause, failure patterns, one-way vs two-way doors |
+| Review the doc (flag lines + write a comment) | Hidden assumptions, ADR review, design-doc review, operability/launch readiness |
+| Prioritise (order a list) | Business-impact backlog, incident command sequence, expand/contract migration |
+| Estimate (number + working) | Cache miss-rate maths, Little’s Law capacity before architecture |
+
+**Pedagogy.** The design uses retrieval and commitment before feedback, contrasting cases (junior vs staff), worked examples after an attempt, and varied formats to avoid recognition-only learning. Calibration tracking (confidence vs outcome) teaches honest uncertainty. Retries are allowed, but the first attempt is kept. The “what would flip it” note is the transfer test. It shows that the answer depends on context, not on a pattern.
+
+**Stitching.** Today shows one *staff rep* matched to the current week. Every field-guide week lists its related reps, and every rep links back to its weeks. Every daily lesson and field-guide week now has a “system behind the symptom” SVG diagram.
+
+**Momentum.** Progress shows a practice rank (Intern → Principal) computed from XP, a daily streak, and 14 badges. XP sources: missions 20, first-try recall 5, incident packets 40, decisions 50, mindset reps 30–50. Ranks count reps only. They are not a job level and don’t replace reviewed work. The page says so.
+
+**Data.** Mindset attempts are stored in `staffquest.mindset.v1`, included in the combined backup (`mindset` key, optional so older backups still import), validated strictly on import, and added to the learning journal. Tests: `daily-practice/mindset.test.mjs`.

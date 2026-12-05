@@ -8,6 +8,7 @@
     system: '<rect x="2" y="8" width="6" height="8" rx="1"/><rect x="16" y="3" width="6" height="7" rx="1"/><rect x="16" y="14" width="6" height="7" rx="1"/><path d="M8 12h4m4-6h-4v12h4"/>',
     drills: '<path d="M2 12h5l2-6 4 12 3-6h6"/>',
     decisions: '<path d="M6 4v16m0-8a6 6 0 0 1 6-6h5m-5-3 3 3-3 3m-6 3a6 6 0 0 0 6 6h5m-5-3 3 3-3 3"/>',
+    mindset: '<path d="M9 18h6m-5 3h4M12 3a6 6 0 0 0-3.6 10.8c.7.5 1.1 1.3 1.1 2.2h5c0-.9.4-1.7 1.1-2.2A6 6 0 0 0 12 3z"/>',
     book: '<path d="M12 5c-3-2-7-2-10-1v15c3-1 7-1 10 1 3-2 7-2 10-1V4c-3-1-7-1-10 1zm0 0v15"/>'
   };
   const icon = name => '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">' + (icons[name] || icons.book) + '</svg>';
@@ -18,8 +19,9 @@
   const loaded = M.load(storage);
   let state = M.visit(loaded.state), readBlocked = !!loaded.error, storageFailed = !!loaded.error;
   const fieldGuide = window.SQField;
-  const views = ['today','roadmap','field','system','drills','decisions','workplace','progress'];
-  const validRoute = route => views.includes(route) || fieldGuide.isWeek(route);
+  const views = ['today','mindset','roadmap','field','system','drills','decisions','workplace','progress'];
+  const mind = window.SQMindset;
+  const validRoute = route => views.includes(route) || fieldGuide.isWeek(route) || mind.isRoute(route);
   let view = validRoute(location.hash.slice(1)) ? location.hash.slice(1) : 'today';
   let step = 'learn', errors = [], toastTimer;
   const dayLabels = ['Understand', 'Inspect', 'Debug', 'Code & explain', 'Prove & reflect'];
@@ -40,13 +42,48 @@
     if (!Number.isInteger(day) || day < 0 || day >= M.TOTAL) return;
     state.cursor = day; view = 'today'; location.hash = 'today'; step = 'learn'; errors = []; persist(); render(); focusMain();
   }
+
+  // Practice momentum: XP, a practice rank, a streak and badges. Computed from records; measures reps, not competence.
+  const ranks = [['Intern',0],['Junior engineer',150],['Engineer',500],['Senior engineer',1200],['Staff engineer',2500],['Principal engineer',4000]];
+  function momentum(stats) {
+    const ops = window.SQOps.snapshot(), ms = mind.stats();
+    const runs = ops.runs.filter(r => r.completedAt), decisions = Object.values(ops.decisions || {}).filter(r => r && r.first && r.first.submittedAt);
+    const xp = stats.done * 20 + stats.firstCorrect * 5 + runs.length * 40 + decisions.length * 50 + ms.xp;
+    let r = 0; while (r < ranks.length - 1 && xp >= ranks[r + 1][1]) r++;
+    const next = ranks[r + 1], floor = ranks[r][1];
+    const days = new Set([...Object.values(state.entries).map(e => e.completedAt), ...runs.map(x => x.completedAt), ...decisions.map(x => x.first.submittedAt)].filter(Boolean).map(d => String(d).slice(0, 10)).concat(ms.days));
+    let streak = 0; const day = new Date(); const key = d => d.toISOString().slice(0, 10);
+    if (!days.has(key(day))) day.setUTCDate(day.getUTCDate() - 1);
+    while (days.has(key(day))) { streak++; day.setUTCDate(day.getUTCDate() - 1); }
+    const badges = [
+      ['First field note', 'Finish one daily mission.', stats.done >= 1],
+      ['Week one', 'Finish five missions.', stats.done >= 5],
+      ['Calm in the room', 'Complete an incident packet.', runs.length >= 1],
+      ['Decision maker', 'Submit a decision-desk case.', decisions.length >= 1],
+      ['First staff rep', 'Commit a mindset rep.', ms.reps >= 1],
+      ['Door keeper', 'Finish the reversible-decisions rep.', ms.done('reversibility')],
+      ['Simplifier', 'Pick the simple design in “Reduce complexity”.', ms.perfect('reduce-complexity')],
+      ['Back of the envelope', 'Nail an estimate rep.', ms.perfect('quantify') || ms.perfect('premature-optimisation')],
+      ['Calibrated', 'Five calls where your confidence matched the outcome.', ms.calibrated >= 5],
+      ['On a roll', 'Practise three days in a row.', streak >= 3],
+      ['Full gym', 'Commit all 18 mindset reps.', ms.skills >= 18],
+      ['Judgment', 'Commit all 12 judgment calls.', ms.calls >= 12],
+      ['Halfway', 'Finish 60 missions.', stats.done >= 60],
+      ['Capstone ready', 'Finish all 120 missions.', stats.done >= 120]
+    ];
+    return {xp, rank: ranks[r][0], next: next ? next[0] : null, progress: next ? (xp - floor) / (next[1] - floor) : 1, toNext: next ? next[1] - xp : 0, streak, badges};
+  }
+  function rankNote(stats) {
+    const m = momentum(stats);
+    return '<div class="sidebar-note"><div class="eyebrow">Practice rank</div><strong>' + esc(m.rank) + '</strong><p>' + m.xp + ' XP' + (m.next ? ' · ' + m.toNext + ' to ' + esc(m.next) : '') + '</p><div class="track"><i style="width:' + Math.round(m.progress * 100) + '%"></i></div><span class="small">' + (m.streak ? '🔥 ' + m.streak + '-day streak · ' : '') + stats.done + ' of 120 field missions</span></div>';
+  }
   function focusMain() { document.getElementById('main')?.focus({preventScroll:true}); window.scrollTo({top:0,behavior:'instant'}); }
   function header(stats) {
     const phase = fieldGuide.isWeek(view) ? Math.floor((Number(view.slice(6)) - 1) / 6) : Math.floor(state.cursor / 30);
-    const activeView = fieldGuide.isWeek(view) ? 'field' : view;
+    const activeView = fieldGuide.isWeek(view) ? 'field' : mind.isRoute(view) ? 'mindset' : view;
     return '<div class="shell"><aside class="sidebar"><div class="brand"><span class="brand-mark">S</span>StaffQuest</div><div class="brand-sub">The production notebook</div><nav class="nav" aria-label="Main navigation">' +
-      views.map(key => '<button data-view="' + key + '" class="' + (activeView === key ? 'active' : '') + '"' + (activeView === key ? ' aria-current="page"' : '') + '>' + icon(key) + '<span>' + ({today:'Today',roadmap:'Roadmap',field:'Field guide',system:'System map',drills:'Incident room',decisions:'Decision desk',workplace:'At work',progress:'Progress'}[key]) + '</span></button>').join('') +
-      '</nav><div class="sidebar-note"><div class="eyebrow">The long game</div><strong>Become the calm in the incident.</strong><p>One mechanism. One useful experiment. A little more judgment.</p><div class="track"><i style="width:' + (stats.done / 120 * 100) + '%"></i></div><span class="small">' + stats.done + ' of 120 field missions</span></div></aside><div class="main-wrap"><header class="topbar"><span class="location">' + esc(D.phases[phase]) + '</span><span class="status"><span class="save-dot" aria-hidden="true"></span><span data-save-label>' + (storageFailed||window.SQOps.status().failed ? 'Not saved · export a backup' : 'Saved on this browser') + '</span></span></header><main id="main" class="content" tabindex="-1">' +
+      views.map(key => '<button data-view="' + key + '" class="' + (activeView === key ? 'active' : '') + '"' + (activeView === key ? ' aria-current="page"' : '') + '>' + icon(key) + '<span>' + ({today:'Today',mindset:'Staff mindset',roadmap:'Roadmap',field:'Field guide',system:'System map',drills:'Incident room',decisions:'Decision desk',workplace:'At work',progress:'Progress'}[key]) + '</span></button>').join('') +
+      '</nav>' + rankNote(stats) + '</aside><div class="main-wrap"><header class="topbar"><span class="location">' + esc(D.phases[phase]) + '</span><span class="status"><span class="save-dot" aria-hidden="true"></span><span data-save-label>' + (storageFailed||window.SQOps.status().failed ? 'Not saved · export a backup' : 'Saved on this browser') + '</span></span></header><main id="main" class="content" tabindex="-1">' +
       (storageFailed ? '<div class="warning storage-banner" role="alert">' + esc(loaded.error && readBlocked ? loaded.error : 'Browser storage is unavailable or full. Changes remain in memory. Export a backup before closing this page.') + ' <button class="btn small" data-action="export">Export current notes</button></div>' : '');
   }
   function currentQuestions() { return M.questions(state.cursor, D.units); }
@@ -54,11 +91,12 @@
     const week = Math.floor(state.cursor / 5), weekday = state.cursor % 5, unit = D.units[week], item = M.entry(state,state.cursor);
     const questions = currentQuestions(), checked = questions.every(q => item.answers[q.key]);
     const done = {learn:item.learned,practice:item.practiced,check:checked,log:!!item.completedAt};
-    return '<div class="page-intro"><div><div class="eyebrow muted">Your daily fieldwork</div><h1>Build calm under pressure.</h1><p class="muted">Learn the mechanism. Try it. Keep the evidence.</p><div class="backup"><button class="btn small" data-view="system">Connect the platform</button><button class="btn small" data-view="drills">Try an incident packet</button><button class="btn small" data-view="decisions">Make a technical decision</button></div></div><span class="pill blue">Week ' + (week+1) + ' · Day ' + (weekday+1) + '</span></div>' +
+    return '<div class="page-intro"><div><div class="eyebrow muted">Your daily fieldwork</div><h1>Build calm under pressure.</h1><p class="muted">Learn the mechanism. Try it. Keep the evidence.</p><div class="backup"><button class="btn small" data-view="mindset">Train staff thinking</button><button class="btn small" data-view="system">Connect the platform</button><button class="btn small" data-view="drills">Try an incident packet</button><button class="btn small" data-view="decisions">Make a technical decision</button></div></div><span class="pill blue">Week ' + (week+1) + ' · Day ' + (weekday+1) + '</span></div>' +
       (item.completedAt ? '<div class="success"><strong>Field note complete.</strong> You can revisit it anytime. <button class="btn small" data-action="next">Choose next mission</button></div>' : '') +
       '<section class="hero"><div class="eyebrow">' + esc(unit.area) + ' / ' + esc(dayLabels[weekday]) + '</div><h2>' + esc(unit.hook) + '</h2><p>' + esc(unit.title) + '</p><div class="hero-meta"><span>About ' + dayTimes[weekday] + ' min</span><span>Existing resources · manual progress</span>' + ([5,11,17,23].includes(week) && weekday===4 ? '<span>Checkpoint week</span>' : '') + '</div></section>' +
       ((week === 0 && weekday < 2) || (week === 9 && weekday === 1) ? '<div class="callout starter-lab"><strong>Run your first API incident</strong><p>Use your hands-on slot to send real requests, inspect Redis, and prove that a repeated checkout creates one order.</p><a class="btn small" href="guides/checkout-lab.html">Open the lab</a></div>' : '') +
       (week===10 && weekday===1 ? '<div class="callout starter-lab"><strong>Trace a receipt after a worker crash</strong><p>Inspect what persisted and prove safe replay with a real local database.</p><a class="btn small" href="guides/order-worker.html">Open the worker lab</a></div>' : '') +
+      dailyRep(week) +
       '<div class="workspace"><section class="card" aria-label="Daily mission"><div class="steps" role="tablist" aria-label="Mission steps">' +
       ['learn','practice','check','log'].map((key,n) => '<button class="step ' + (step===key?'active ':'') + (done[key]?'done':'') + '" role="tab" aria-selected="' + (step===key) + '" aria-controls="step-panel" id="tab-' + key + '" data-step="' + key + '"><span class="step-num">' + (done[key]?'✓':n+1) + '</span>' + ({learn:'Learn',practice:'Practise',check:'Check',log:'Log'}[key]) + '</button>').join('') +
       '</div><div class="card-body" id="step-panel" role="tabpanel" aria-labelledby="tab-' + step + '">' + panel(unit,item,weekday,questions) + '</div></section>' +
@@ -66,9 +104,14 @@
       [['learn','Explain the core idea'],['practice','Attempt the task'],['check','Try the short check'],['log','Keep a useful note']].map(([key,label]) => '<li class="' + (done[key]?'yes':'') + '"><span class="tick">' + (done[key]?'✓':'') + '</span>' + label + '</li>').join('') +
       '</ul></div></section><section class="card"><div class="card-body"><span class="aside-title">Go deeper</span><h3>Know the system behind it.</h3><p class="small muted">Internals, known failure points, tools, and how the platform fits together.</p><p><a class="btn small" href="#'+fieldGuide.weekRoute(week+1)+'">Open this week’s field guide</a></p><p>'+out('guides/platform-map.html','Map the company platform','btn small')+'</p>'+out('guides/index.html','Open the field manual','btn small')+'</div></section><section class="card"><div class="card-body"><span class="aside-title">Interview transfer</span><h3>Explain your reasoning.</h3><p class="small muted">' + esc(unit.decision) + '</p><p class="small muted">Practise one timed coding problem each week. Name your assumptions. Compare an alternative. Say what evidence would change your mind.</p><a href="guides/interview-prep.html">Interview practice guide</a></div></section><section class="card"><div class="card-body"><span class="aside-title">Keep it honest</span><p class="small muted" style="margin:10px 0 0">Reading, simulation, and hands-on work count as different practice. Record what you actually did. Mistakes are useful.</p></div></section></aside></div>';
   }
+  function dailyRep(week) {
+    const rep = mind.daily(week); if (!rep) return '';
+    const done = mind.stats().done(rep.id);
+    return '<a class="card daily-rep" href="#mindset-' + esc(rep.id) + '"><span class="daily-rep-icon" aria-hidden="true">' + icon('mindset') + '</span><span><span class="eyebrow muted">Today’s staff rep · 8 min' + (done ? ' · done ✓' : '') + '</span><strong>' + esc(rep.title) + '</strong><span class="small muted">' + esc(rep.kind === 'call' ? rep.question : rep.move) + '</span></span><span class="btn small primary">' + (done ? 'Review' : 'Start rep') + '</span></a>';
+  }
   function panel(unit,item,weekday,questions) {
     if (step==='learn') return '<div class="lesson"><span class="eyebrow muted">The mechanism</span><h2 style="margin-top:8px">' + esc(unit.title) + '</h2>' + unit.lesson.map(p=>'<p>'+esc(p)+'</p>').join('') +
-      '<dl class="terms">' + unit.terms.map(([term,definition])=>'<div class="term"><dt>'+esc(term)+'</dt><dd>'+esc(definition)+'</dd></div>').join('') + '</dl>' +
+      lessonDiagram() + '<dl class="terms">' + unit.terms.map(([term,definition])=>'<div class="term"><dt>'+esc(term)+'</dt><dd>'+esc(definition)+'</dd></div>').join('') + '</dl>' +
       '<label class="field" for="prediction">Predict before you investigate</label><p class="small muted">What do you expect to observe, and what would prove you wrong?</p><textarea id="prediction" data-field="prediction" maxlength="16000" placeholder="My first hypothesis is… The observation that would distinguish it is…">' + esc(item.prediction) + '</textarea><div class="actions">' + out(unit.source,unit.sourceLabel,'btn small') + '<button class="btn primary" data-action="learned">Lesson reviewed</button></div></div>';
     if (step==='practice') {
       const title = ['Build the mental model','Inspect a real system','Investigate the incident','Code and explain','Demonstrate and reflect'][weekday];
@@ -98,6 +141,11 @@
       '<label class="checkbox"><input type="checkbox" data-field="learned" '+(item.learned?'checked':'')+'> I reviewed the lesson and tried to explain it.</label><label class="checkbox"><input type="checkbox" data-field="practiced" '+(item.practiced?'checked':'')+'> I attempted the task in the practice mode recorded above.</label>' +
       '<p class="small muted">You do not need perfect quiz answers to finish. Record mistakes and return to them. Saved progress is personal to this browser; export a backup for another device.</p><div class="actions"><button class="btn" data-action="save">Save draft</button><button class="btn primary" data-action="finish">'+(item.completedAt?'Update completed note':'Finish this mission')+'</button></div>';
   }
+  function lessonDiagram() {
+    const lesson = (window.SQ_FIELD || [])[Math.floor(state.cursor / 5)];
+    if (!lesson || !window.SQDiagram) return '';
+    return '<div class="lesson-diagram"><span class="eyebrow muted">The system behind the symptom</span>' + window.SQDiagram.flow(lesson.path, {title: 'System path: ' + lesson.path.join(' to '), caption: 'Where would you look first, and which observation would tell two of these stops apart?'}) + '</div>';
+  }
   function options(values,selected,labels) { return values.map(v=>'<option value="'+v+'" '+(v===selected?'selected':'')+'>'+esc(labels[v])+'</option>').join(''); }
   function codingTopic(week) { return ['arrays and hash maps','strings and two pointers','sliding windows','binary search','stacks and queues','mixed fundamentals','linked structures','trees and recursion','BFS and DFS','heaps','graph traversal','mixed review','backtracking','dynamic programming basics if relevant','your most frequent bug pattern','an unfamiliar component','a timed mixed problem','a clean implementation with tests','role-specific weak spots','an unseen problem','explaining complexity','a practical debugging task','a mock with a peer','your remaining role-specific gap'][week]; }
   function roadmap(stats) {
@@ -114,24 +162,29 @@
     const records=Object.entries(state.entries).filter(([,e])=>e.notes.trim() || e.completedAt).sort((a,b)=>String(b[1].updatedAt||'').localeCompare(String(a[1].updatedAt||'')));
     return '<div class="page-intro"><div><div class="eyebrow muted">Your evidence, over time</div><h1>Small reps. Better judgment.</h1><p class="muted">A record of what you tried, what you learned, and what still needs work.</p></div><button class="btn primary" data-view="today">Continue learning</button></div><div class="stats">'+
       [[stats.done,'Missions complete'],[(stats.minutes/60).toFixed(1)+'h','Time you recorded'],[stats.handsOn,'Hands-on attempts'],[stats.questions?Math.round(stats.firstCorrect/stats.questions*100)+'%':'—','First-answer recall']].map(([n,label])=>'<div class="card stat"><strong>'+n+'</strong><span>'+label+'</span></div>').join('')+'</div>' +
-      '<section class="card card-body" style="margin-bottom:24px"><h2>Keep your notebook yours.</h2><p class="muted">Daily notes, incident debriefs, decision practice, and workplace evidence stay in this browser and are included in your backup. Clearing browser data removes them. Export regularly; import a backup to move to another browser or device.</p><div class="backup"><button class="btn primary" data-action="export">Export backup</button><button class="btn" data-action="import">Import backup</button><button class="btn" data-action="journal">Download learning journal</button><input class="hidden" id="import-file" type="file" accept=".json,application/json"></div><p class="small muted" style="margin:14px 0 0">Recall uses the first answer in each mission; retries keep their history. Repeated concepts are practice, not an unseen exam. Notes and hands-on work are self-reported.</p></section>' +
-      window.SQOps.summary()+'<h2>Your field notes</h2>' + (records.length ? records.map(([key,item])=>{
+      '<section class="card card-body" style="margin-bottom:24px"><h2>Keep your notebook yours.</h2><p class="muted">Daily notes, staff mindset reps, incident debriefs, decision practice, and workplace evidence stay in this browser and are included in your backup. Clearing browser data removes them. Export regularly; import a backup to move to another browser or device.</p><div class="backup"><button class="btn primary" data-action="export">Export backup</button><button class="btn" data-action="import">Import backup</button><button class="btn" data-action="journal">Download learning journal</button><input class="hidden" id="import-file" type="file" accept=".json,application/json"></div><p class="small muted" style="margin:14px 0 0">Recall uses the first answer in each mission; retries keep their history. Repeated concepts are practice, not an unseen exam. Notes and hands-on work are self-reported.</p></section>' +
+      momentumCard(stats) + mind.summary() + window.SQOps.summary()+'<h2>Your field notes</h2>' + (records.length ? records.map(([key,item])=>{
         const day=Number(key.slice(1)),unit=D.units[Math.floor(day/5)];
         return '<article class="card journal"><div class="journal-meta"><span>Week '+(Math.floor(day/5)+1)+' · Day '+(day%5+1)+'</span><span>·</span><span>'+esc(dayLabels[day%5])+'</span><span>·</span><span>'+esc(item.mode)+'</span>'+(item.completedAt?'<span class="pill green">Complete</span>':'<span class="pill">Draft</span>')+'</div><h3>'+esc(unit.title)+'</h3><p>'+esc(item.notes || 'No learning note yet.')+'</p>'+(item.prediction?'<p class="small muted"><strong>Prediction:</strong> '+esc(item.prediction)+'</p>':'')+(item.resource?'<p class="small muted"><strong>Evidence / resource:</strong> '+esc(item.resource)+'</p>':'')+'<div class="actions"><span class="small muted">'+item.minutes+' min · '+esc(item.assistance)+'</span><button class="btn small" data-day="'+day+'">Revisit mission</button></div></article>';
       }).join(''):'<div class="card empty"><h3>Your first field note starts today.</h3><p class="muted">Try a mission, keep one useful observation, and it will appear here.</p><button class="btn primary" data-view="today">Open today’s mission</button></div>');
   }
+  function momentumCard(stats) {
+    const m = momentum(stats);
+    return '<section class="card card-body momentum" style="margin-bottom:24px"><div class="momentum-head"><div><span class="eyebrow muted">Practice rank</span><h2>' + esc(m.rank) + ' · ' + m.xp + ' XP</h2><p class="small muted">' + (m.next ? m.toNext + ' XP to ' + esc(m.next) + '. ' : '') + 'Missions 20 · first-try recall 5 · incident packet 40 · decision 50 · mindset rep 30–50. Ranks count practice reps. They are not a job level, and they don’t replace reviewed work.</p></div><span class="pill">' + (m.streak ? '🔥 ' + m.streak + '-day streak' : 'Start a streak today') + '</span></div><div class="track"><i style="width:' + Math.round(m.progress * 100) + '%"></i></div><ul class="badges">' + m.badges.map(([name, how, got]) => '<li class="' + (got ? 'got' : '') + '" title="' + esc(how) + '"><span aria-hidden="true">' + (got ? '★' : '☆') + '</span><strong>' + esc(name) + '</strong><span class="small muted">' + esc(how) + '</span></li>').join('') + '</ul></section>';
+  }
   function render() {
     const stats=M.stats(state,D.units);
-    app.innerHTML=header(stats)+((view==='field'||fieldGuide.isWeek(view))?fieldGuide.render(view):view==='roadmap'?roadmap(stats):view==='progress'?progress(stats):['system','drills','decisions','workplace'].includes(view)?window.SQOps.render(view):today())+
+    app.innerHTML=header(stats)+(mind.isRoute(view)?mind.render(view):(view==='field'||fieldGuide.isWeek(view))?fieldGuide.render(view):view==='roadmap'?roadmap(stats):view==='progress'?progress(stats):['system','drills','decisions','workplace'].includes(view)?window.SQOps.render(view):today())+
       '<footer class="footer privacy">Made for useful practice, not busywork. External providers set their own access and pricing. Concepts and linked resource pages reviewed December 2026. Nothing here provisions infrastructure or sends your learning notes to an AI.</footer></main></div></div>';
   }
   function download(name,text,type) {
     const url=URL.createObjectURL(new Blob([text],{type})), a=document.createElement('a');
     a.href=url; a.download=name; document.body.append(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(url),1000);
   }
-  function exportBackup() { download('staffquest-notebook-'+M.localDate()+'.json',JSON.stringify({format:'staffquest-team',version:2,notebook:state,operations:window.SQOps.snapshot()},null,2),'application/json'); }
+  function exportBackup() { download('staffquest-notebook-'+M.localDate()+'.json',JSON.stringify({format:'staffquest-team',version:2,notebook:state,operations:window.SQOps.snapshot(),mindset:mind.snapshot()},null,2),'application/json'); }
   app.addEventListener('click',event=>{
     const target=event.target.closest('button'); if (!target) return;
+    if (mind.handle(target,render,notify)) return;
     if (window.SQOps.handle(target,render,notify)) return;
     if (target.dataset.view) { view=target.dataset.view; location.hash=view; errors=[]; render(); focusMain(); return; }
     if (target.dataset.day!==undefined) { selectDay(Number(target.dataset.day)); return; }
@@ -154,12 +207,13 @@
         if (!item.notes.trim()&&!item.completedAt) return;
         const day=Number(key.slice(1)); lines.push('## Week '+(Math.floor(day/5)+1)+', day '+(day%5+1)+' — '+D.units[Math.floor(day/5)].title,'',item.completedAt?'Completed':'Draft','Mode: '+item.mode+'; assistance: '+item.assistance+'; minutes: '+item.minutes,'','Prediction: '+item.prediction,'',item.notes,'','Evidence / resource: '+item.resource,'');
       });
-      lines.push(...window.SQOps.journal());
+      lines.push(...window.SQOps.journal(), ...mind.journal());
       download('staffquest-journal-'+M.localDate()+'.md',lines.join('\n'),'text/markdown');
     }
   });
   function updateField(event) {
     if (fieldGuide.input(event.target)) return;
+    if (mind.input(event.target)) return;
     if(window.SQOps.input(event.target)) {
       const label = document.querySelector('[data-save-label]');
       if (label) label.textContent = storageFailed || window.SQOps.status().failed ? 'Not saved · export a backup' : 'Saved on this browser';
@@ -172,7 +226,7 @@
   }
   app.addEventListener('input',updateField);
   app.addEventListener('change',async event=>{
-    if (event.target.dataset.field || event.target.dataset.work || event.target.dataset.judgmentField) { updateField(event); return; }
+    if (event.target.dataset.field || event.target.dataset.work || event.target.dataset.judgmentField || event.target.dataset.mindField) { updateField(event); return; }
     if (event.target.id!=='import-file'||!event.target.files[0]) return;
     const file=event.target.files[0];
     try {
@@ -182,8 +236,9 @@
       if(combined&&raw.version!==2) throw new Error('Unsupported team backup version.');
       const restored=M.parse(combined?raw.notebook:raw);
       const operations=combined?window.SQOps.parse(raw.operations):null;
-      if ((Object.keys(state.entries).length||window.SQOps.hasRecords())&&!window.confirm('Replace this browser notebook with the selected backup? Export your current notebook first if you want to keep both.')) { event.target.value=''; return; }
-      const opsSaved=operations?window.SQOps.restore(operations):true;
+      const mindset=combined&&raw.mindset!==undefined?mind.parse(raw.mindset):null;
+      if ((Object.keys(state.entries).length||window.SQOps.hasRecords()||mind.hasRecords())&&!window.confirm('Replace this browser notebook with the selected backup? Export your current notebook first if you want to keep both.')) { event.target.value=''; return; }
+      const opsSaved=(operations?window.SQOps.restore(operations):true)&&(mindset?mind.restore(mindset):true);
       state=M.visit(restored); readBlocked=false; view='progress'; errors=[]; const saved=persist(); render(); notify(saved&&opsSaved?'Notebook restored.':'Restored in memory. Storage is unavailable; keep your backup.');
     } catch(error) { notify(error.message||'Could not import this backup. Your notebook was not changed.'); event.target.value=''; }
   });

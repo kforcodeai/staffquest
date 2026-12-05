@@ -662,3 +662,45 @@ Provide realistic situations where multiple solutions are technically valid but 
 Do not immediately reveal the best solution. Encourage me to reason independently before presenting expert-level analysis.
 
 ---
+
+
+1. **first objective is to become an exceptional production systems engineer.**
+
+2. **then learn real world cloud engineering; i.e distributed systems for real world via cloud**
+
+3. **the focus has always been real world skills; not to be just another engineer who knows stuff but a engineer who has seen things break; takes simplicity first aporach one which suits real world trade-offs, buisness goal tradeoffs**
+
+4. **develope taste for good product, engineering, making technical decisions which suits buisness and softawre principles**
+
+5. the most important skills 
+
+Staff-Level Engineering Mindset
+
+Beyond technical knowledge, teach how exceptional Staff and Principal Engineers think.
+
+Focus on:
+
+- Reasoning from first principles.
+- Asking the right diagnostic questions.
+- Identifying hidden assumptions.
+- Differentiating symptoms from root causes.
+- Making decisions with incomplete information.
+- Understanding second-order consequences.
+- Recognising common failure patterns.
+- Evaluating engineering trade-offs systematically.
+- Distinguishing reversible from irreversible decisions.
+- Reducing unnecessary architectural complexity.
+- Prioritising engineering work based on business impact.
+- Quantifying reliability, performance and cost improvements.
+- Writing architecture decision records.
+- Reviewing technical design documents.
+- Challenging engineering proposals constructively.
+- Leading incident investigations.
+- Planning migrations without disrupting customers.
+- Building systems that other engineers can operate confidently.
+
+Provide realistic situations where multiple solutions are technically valid but differ in cost, complexity, risk and business suitability.
+
+Do not immediately reveal the best solution. Encourage me to reason independently before presenting expert-level analysis.
+
+---

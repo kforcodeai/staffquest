@@ -63,7 +63,8 @@
       '</h1><p class="muted">Week ' + week + ' · ' + esc(root.SQ_DATA.phases[Math.floor((week - 1) / 6)]) + '</p></div>' +
       '<button class="btn" data-day="' + (week - 1) * 5 + '">Open the weekly mission</button></div>' +
       '<div class="field-stack"><section class="card card-body"><h2>The situation</h2><p>' + esc(lesson.situation) + '</p>' +
-      '<ol class="field-flow" aria-label="System path">' + lesson.path.map(stop => '<li>' + esc(stop) + '</li>').join('') + '</ol>' +
+      (root.SQDiagram ? root.SQDiagram.flow(lesson.path, {title: 'System path: ' + lesson.path.join(' to '), caption: 'Follow the path. Which stop would you test first?'}) :
+        '<ol class="field-flow" aria-label="System path">' + lesson.path.map(stop => '<li>' + esc(stop) + '</li>').join('') + '</ol>') +
       '<div class="callout"><h3>Predict first</h3><p>' + esc(lesson.predict) + '</p></div>' +
       '<details><summary>Open the mental model</summary><p>' + esc(lesson.mechanism) + '</p></details></section>' +
       '<section class="card card-body"><h2>Try it and bring evidence</h2><p>' + esc(lesson.practice) + '</p><p><strong>Bring to review.</strong> ' + esc(lesson.proof) + '</p>' +
@@ -71,6 +72,7 @@
       '<section class="card card-body"><h2>When it breaks</h2><ul class="field-results">' + lesson.failures.map(failureCard).join('') + '</ul></section>' +
       (lesson.decision ? '<section class="card card-body"><h2>Make a call</h2><p>Record your reasoning before opening the expert review.</p>' +
         '<button class="btn primary" data-view="decisions" data-open-judgment="' + esc(lesson.decision) + '">Try the decision case</button></section>' : '') +
+      (root.SQMindset ? root.SQMindset.forWeek(week) : '') +
       '<nav class="backup" aria-label="Adjacent weeks">' +
       (week > 1 ? weekLink(week - 1, 'Previous week', 'btn') : '') +
       (week < lessons.length ? weekLink(week + 1, 'Next week', 'btn') : '') + '</nav></div>';
