@@ -11,6 +11,8 @@
   <main class="guide">
 <h1>Cloud and distributed systems practicum</h1>
 <p>Use the existing capstone service in a single mentor-prepared sandbox or local Kubernetes cluster. Practise with GCP terminology when it matches your team. Use the equivalent network, identity, and managed-service boundaries when your team uses AWS or Azure. Replace that week's ordinary lab with the practicum task.</p>
+<ol class="field-flow" aria-label="Cloud practicum progression"><li>Map network and identity</li><li>Exercise data guarantees</li><li>Measure capacity and spend</li><li>Restore and reconcile</li></ol>
+<p>Use project or namespace context you received for the lab. Start with <code>gcloud config get-value project</code> and <code>kubectl config current-context</code>. Establish a successful checkout, a trace ID and the serving artifact before manipulating traffic or state. Use the <a href="glossary.html#cloud-services-gcp-aws-and-azure-equivalents">cloud equivalents</a> to map concepts where implementation differs.</p>
 <div class="table-scroll"><table>
 <thead>
 <tr>
@@ -52,6 +54,14 @@
 </tr>
 </tbody>
 </table></div>
+<h2>Check what the infrastructure actually did</h2>
+<ul>
+  <li><strong>Reachability.</strong> Run a scoped probe from an affected workload and a healthy comparator. Inspect EndpointSlices, effective policy and cloud flow/NAT signals. Elapsed time alone does not identify which network boundary failed.</li>
+  <li><strong>Identity.</strong> Record the Kubernetes and cloud identities used at runtime. Observe one approved operation and one synthetic request the policy should deny. Scope changes to the lab workload and keep audit metadata.</li>
+  <li><strong>Capacity and cost.</strong> Estimate peak concurrency from arrival rate and time in service. Show quota, replica/pool budgets, cross-zone or regional egress, storage and telemetry retention. Separate recurring cost from temporary restore or replay cost.</li>
+  <li><strong>Recovery.</strong> Record when interruption starts, when customers succeed again, and the newest reconciled commit reachable after restore. Include routing, identity, dependencies and validation in the elapsed time. Check write authority before failback.</li>
+</ul>
+<p>Finish with the <a href="ownership.html">service ownership defense</a>. If using a Kubernetes-only environment, record which cloud boundaries were verified with real resources, observed in a prepared incident or covered by a design exercise.</p>
 <p>Open <a href="checkout-lab.html">Checkout on call</a> in week 1 with a mentor or revisit it independently in week 10. The browser-based incident packets offer a quick first attempt and a place to rehearse the method.</p>
   </main>
 </body>

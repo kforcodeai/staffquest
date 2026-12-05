@@ -663,3 +663,96 @@ window.SQ_OPS_DATA = {
     }
   ]
 };
+
+window.SQ_OPS_DATA.cases.push(
+  {
+    id: 'pool-wait',
+    title: 'Queries are fast. Checkout is slow.',
+    tag: 'Database · queueing',
+    week: 9,
+    minutes: 15,
+    brief: '09:02. Checkout p99 doubles at flat traffic. The service and database teams are both available for one small intervention before settlement.',
+    clues: [
+      {id: 'trace', label: 'Request trace and cohort', body: 'Checkout: 244 ms acquire, 18 ms SQL. Other endpoints: 22 ms acquire, 17 ms SQL. The affected routes share a pool with exports.'},
+      {id: 'budget', label: 'Connection limits', body: '12 replicas with 20 slots each could open 240 connections. The DB quota is 250 with 30 reserved. Active clients reached 210. CPU and I/O are near their tested ceilings.'},
+      {id: 'change', label: 'Change and product deadline', body: 'A new export schedule doubles concurrent exports and holds sessions during downstream upload. Exports may be deferred for 30 minutes. Settlement is due in 20 minutes.'}
+    ],
+    stages: [
+      {title: 'Locate', question: 'Where does the measured latency accumulate?', need: ['trace', 'budget'],
+        options: ['The evidence shows a scan needs a new index.', 'Checkout is mostly waiting for a pool slot, and increasing slots might overload a shared database.', 'All of the time is spent in network transfer.'],
+        correct: 1, why: 'Acquire wait is measured before SQL execution. Pool limits, dependency capacity and other workloads matter when deciding how to reduce it.',
+        hint: 'Distinguish observed execution time from time acquiring a connection.'},
+      {title: 'Mitigate', question: 'Which action gives you a useful test and protects settlement?', need: ['change'],
+        options: ['Increase all application connections.', 'Temporarily cap or defer exports and record their age, while checking pool wait and checkout success.', 'Fail over the database now.'],
+        correct: 1, why: 'Exports can wait. A scoped, reversible limit tests contention and leaves time for settlement. Report backlog age and own replay.',
+        hint: 'Match admission and priority to the two different customer deadlines.'},
+      {title: 'Verify', question: 'What warrants calling checkout recovered?', need: [],
+        options: ['Repeated submissions settle within the target; acquire wait returns to baseline and accepted orders reconcile, with exports inside their deferral budget.', 'The DB CPU graph drops.', 'The oldest export finishes.'],
+        correct: 0, why: 'Verify the original customer operation, transactional correctness, and what the mitigation deferred. Later release sessions before uploading.',
+        hint: 'Check both the protected path and the cost paid by another path.'}
+    ],
+    transfer: 'Wait stays high after exports stop. One checkout transaction now waits on an old writer lock. How do your observations and mitigation change?',
+    interview: 'Estimate a pool budget for autoscaled services. Explain how you distinguish application queueing, lock waits and slow queries.',
+    source: 'https://www.postgresql.org/docs/current/monitoring-stats.html'
+  },
+  {
+    id: 'draining',
+    title: 'Every rollout drops in-flight requests.',
+    tag: 'Runtime · lifecycle',
+    week: 5,
+    minutes: 15,
+    brief: 'The checkout synthetic passes between deployments. Customers report intermittent errors only during pod replacement.',
+    clues: [
+      {id: 'timeline', label: 'Replacement timeline', body: '12:00:10 old pod gets SIGTERM and closes its DB pool immediately. 12:00:12 gateway last sends a request to that pod. 12:00:15 new pod serves its first checkout.'},
+      {id: 'cohort', label: 'Failure cohort and restart reason', body: 'All failed traces reach terminating v41 pods. No OOM or failed startup probes. Several request IDs have a successful DB commit before the client saw a reset.'},
+      {id: 'contract', label: 'Release policy and traffic', body: 'There is tested surge capacity and the previous schema is compatible. Checkout write duration is bounded at 4 s. Endpoints and gateway health can take seconds to update.'}
+    ],
+    stages: [
+      {title: 'Locate', question: 'Which explanation fits both the cohort and timeline?', need: ['timeline', 'cohort'],
+        options: ['Termination closes dependencies while traffic and in-flight requests still exist.', 'The new version is being killed for memory usage.', 'The public cert intermittently expires.'],
+        correct: 0, why: 'The terminating process closes dependencies before routing converges. A reset also leaves the result potentially ambiguous when a commit happened.',
+        hint: 'Put routing, in-flight requests and resource cleanup on one time axis.'},
+      {title: 'Mitigate', question: 'How should the next rollout proceed?', need: ['contract'],
+        options: ['Blindly retry all checkout POSTs at the gateway.', 'Raise the memory limit.', 'Pause exposure. Rehearse bounded drain with surge capacity: withdraw traffic, finish admitted work and then close dependencies.'],
+        correct: 2, why: 'Allow time for routing changes and bounded completion. Start with one replacement and stop if customer or correctness checks regress.',
+        hint: 'Account for both routing convergence and the longest admitted operation.'},
+      {title: 'Verify', question: 'Which observation is decisive?', need: [],
+        options: ['Deployment shows available replicas.', 'A synthetic checkout load spans several replacements, with no dropped operations or duplicate committed effects during replay.', 'The readiness endpoint passes after rollout.'],
+        correct: 1, why: 'Load across the change window exercises the known failure. Stable operation IDs and ledger checks resolve ambiguous outcomes.',
+        hint: 'Keep traffic running through the failure window and check durable effects.'}
+    ],
+    transfer: 'Next time the node loses power and never receives SIGTERM. What capacity, client behavior and data guarantees need to handle abrupt loss?',
+    interview: 'Walk through startup, readiness, rolling traffic changes and graceful shutdown. Explain which guarantees survive a node disappearing.',
+    source: 'https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/'
+  },
+  {
+    id: 'stale-reports',
+    title: 'Paid orders vanish from the report.',
+    tag: 'Data platform · freshness',
+    week: 19,
+    minutes: 15,
+    brief: 'Finance has a 15-minute freshness commitment. Checkout succeeds. Only the European tax report appears to omit recent orders.',
+    clues: [
+      {id: 'ids', label: 'Known order and comparable views', body: 'Three known European order IDs exist in OLTP and reached the broker. North American report freshness is 2 min; European freshness is 18 min.'},
+      {id: 'sink', label: 'Consumer and dead-letter evidence', body: 'EU report consumer rejects events with the new tax field type. These IDs entered the dead-letter path. Other consumers acknowledged the same source events.'},
+      {id: 'replay', label: 'Backlog and write contract', body: 'Replay can be limited per sink. Report storage can merge by operation ID and monotonically increasing event version. Checkout shares no write path with the report.'}
+    ],
+    stages: [
+      {title: 'Locate', question: 'Where should you direct the first investigation?', need: ['ids', 'sink'],
+        options: ['Checkout failed to commit these orders.', 'A regional DNS failure is established.', 'The EU report sink rejects an event shape; its dead-letter queue contains missing records.'],
+        correct: 2, why: 'The known IDs establish progress through the broker. Scope the failure to the consumer and compare rejected schema versions.',
+        hint: 'Find the last place where those exact IDs appear.'},
+      {title: 'Mitigate', question: 'How do you recover the missing records?', need: ['replay'],
+        options: ['Restore compatible parsing and validate a rate-limited replay of a sample before widening. Report current freshness.', 'Replay all topics without bounds.', 'Add checkout API replicas.'],
+        correct: 0, why: 'A bounded replay preserves unrelated paths. Validate both schema handling and merge ordering before broad replay.',
+        hint: 'Pick the smallest replay that tests parsing and correctness.'},
+      {title: 'Verify', question: 'Which evidence closes the data incident?', need: [],
+        options: ['The broker dashboard is green.', 'The consumer’s error count falls to zero.', 'Known IDs and totals reconcile, event versions are correct, and EU freshness is inside its target with no harmful replay backlog.'],
+        correct: 2, why: 'Freshness and correctness are independent. A consumer can catch up but still omit or duplicate business facts.',
+        hint: 'Check the report that Finance uses, plus the authority and backlog.'}
+    ],
+    transfer: 'A delete event arrived while the sink was paused. How do you keep replay from resurrecting the deleted record?',
+    interview: 'Design freshness and correctness indicators for a streaming financial report with replay and deletions.',
+    source: 'https://www.postgresql.org/docs/current/logicaldecoding.html'
+  }
+);

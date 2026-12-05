@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Production pattern workbench · StaffQuest</title>
+  <link rel="stylesheet" href="../styles.css">
+</head>
+<body>
+<header class="guide-top"><a href="../index.html#field">Production field guide</a><a href="../index.html#decisions">Decision desk</a></header>
+<main class="guide">
+<h1>Choose the smallest pattern that works</h1>
+<p>Pick a checkout problem, write the customer invariant and sketch one simpler approach before opening the notes. When you test a design, measure successful customer outcomes and the work the system had to do.</p>
+<nav aria-label="Pattern groups"><ul>
+  <li><a href="#contracts">API contracts and tenant boundaries</a></li>
+  <li><a href="#overload">Calls, capacity and degradation</a></li>
+  <li><a href="#state">State, cache and asynchronous work</a></li>
+  <li><a href="#change">Change safety and lifecycle</a></li>
+</ul></nav>
+
+<section id="contracts">
+<h2>API contracts and tenant boundaries</h2>
+<details>
+  <summary>An older client still expects the original response</summary>
+  <p><strong>Try.</strong> Design a resource with a validated input, a stable error shape and a visible outcome for asynchronous work. Name one client that could break when a new field or state appears.</p>
+  <p><strong>Implement.</strong> Add fields and keep old behavior while verifying tolerant readers with contract tests. A translation layer or versioned endpoint can preserve a breaking format but creates two contracts to maintain. Give asynchronous operations a bounded pending state and a status resource. Evaluate where the client can actually act on a validation or rate-limit error.</p>
+  <p><strong>Exercise.</strong> Run an old and new client against both versions during a rollout. Check meaningful fields, time to useful completion, compatibility and the retirement plan for old versions.</p>
+</details>
+<details>
+  <summary>A growing list gets slower and rows repeat across pages</summary>
+  <p><strong>Try.</strong> Decide whether customers need arbitrary page numbers, stable snapshots or simply “show me more.”</p>
+  <p><strong>Implement.</strong> For a bounded list, capped offset can be enough. For large ordered data, seek by indexed sort key plus unique tie-breaker. Preserve the filter, sort and tenant identity across cursor requests. Explain what concurrent inserts or updates can change without a snapshot. More indexes increase storage and write work.</p>
+  <p><strong>Exercise.</strong> Insert between page reads and compare duplicates, omissions and rows scanned under your product's contract.</p>
+</details>
+<details>
+  <summary>One tenant's exports consume capacity needed for interactive work</summary>
+  <p><strong>Try.</strong> Name the identity and resource boundaries needed for all tenants to keep using checkout.</p>
+  <p><strong>Implement.</strong> Authenticate the caller, authorize the actual object, query by tenant and object, scope worker and download identities, and log security-relevant actions without private payloads. Use an independent per-tenant concurrency or rate limit where fairness matters. A local limiter is simple and varies with replica count. Shared limiters provide stronger aggregate budgets and introduce another dependency.</p>
+  <p><strong>Exercise.</strong> Check synthetic allow and deny cases across the API, worker and download path. Run two tenant workloads and verify fairness, audit completeness and behavior when a limiter is degraded.</p>
+</details>
+</section>
+
+<section id="overload">
+<h2>Calls, capacity and degradation</h2>
+<details>
+  <summary>A dependency sometimes recovers within one retry</summary>
+  <p><strong>Try.</strong> Derive the timeout and retry budget from the time the customer has left. What happens if several callers retry at once?</p>
+  <p><strong>Implement.</strong> Set connection and request deadlines, classify transient outcomes and retry only safe operations or operations with a durable identity. Use capped exponential backoff with jitter and one retry owner. Use zero retries for short budgets or when timed-out effects cannot safely be resolved. Observe attempt load and provider cost under failure.</p>
+  <p><strong>Exercise.</strong> Inject latency, then an ambiguous commit. Compare success, elapsed duration, request multiplier and durable effects with and without retries.</p>
+</details>
+<details>
+  <summary>One slow dependency exhausts capacity for unrelated requests</summary>
+  <p><strong>Try.</strong> Decide which user capability must keep working and which information can degrade.</p>
+  <p><strong>Implement.</strong> Fail fast with a circuit breaker when retryable failures are sustained. Isolate concurrent calls using a bulkhead. Apply backpressure to cooperative producers and explicit shedding when work cannot be queued safely. Return a product-approved degraded response and protect its backing store. Each independent pool reserves capacity and adds configuration and operating cost.</p>
+  <p><strong>Exercise.</strong> Drive an outage with mixed traffic. Check priority throughput, rejection, recovery bursts and capacity of fallback paths.</p>
+</details>
+<details>
+  <summary>Adding instances makes database waits worse</summary>
+  <p><strong>Try.</strong> Estimate the global pool budget before allocating pool slots per pod.</p>
+  <p><strong>Implement.</strong> Bound in-flight work and pool acquisition time. Keep transactions short and release connections before unrelated I/O. Changing the pool shifts where work waits. A larger database can buy quick capacity before a fixed event. Query tuning can reduce individual hold time but may add index cost and slower writes.</p>
+  <p><strong>Exercise.</strong> Use a load test with stable offered traffic and compare acquire wait, server resource use, success rate, p99 and cost for two sizes.</p>
+</details>
+</section>
+
+<section id="state">
+<h2>State, cache and asynchronous work</h2>
+<details>
+  <summary>A checkout may have committed before the response was lost</summary>
+  <p><strong>Try.</strong> Define when two requests describe the same operation and which system can attest to the outcome.</p>
+  <p><strong>Implement.</strong> Create a durable identity scoped to the tenant and operation, reject inconsistent payload reuse and commit local state transactionally. For a provider use its supported key and lookup contract. Keep ambiguous outcomes pending beyond that contract and reconcile them. Durable deduplication adds a write and retention cost. It is unnecessary for a pure read with no business side effects.</p>
+  <p><strong>Exercise.</strong> Race two requests, replay after commit, and test expiry, disagreement and rejection. Verify the ledger, not just the replayed response.</p>
+</details>
+<details>
+  <summary>Cache hits reduce latency, then an expiry wave overloads the origin</summary>
+  <p><strong>Try.</strong> Draw which fields may be stale, which store owns the truth and how many misses the origin can afford.</p>
+  <p><strong>Implement.</strong> Start with bounded cache-aside and a TTL that matches business freshness. Add jitter or coalescing when misses synchronize. Negative cache only where access and freshness allow. Treat invalidation as a concurrent change, since an older read can refill the key after deletion. Some workloads are better served by a direct indexed lookup. Include memory, cross-zone traffic and fallback load in cost.</p>
+  <p><strong>Exercise.</strong> Compare normal, cold, stale and unavailable cache runs. Prove current authoritative prices and origin throughput remain acceptable.</p>
+</details>
+<details>
+  <summary>Slow work blocks the API, but customers need its eventual outcome</summary>
+  <p><strong>Try.</strong> Decide whether a bounded synchronous call would meet the requirement. Define acceptable age for background work before adding a queue.</p>
+  <p><strong>Implement.</strong> Commit a job or outbox record with the business write. Design delivery, independent side effects, acknowledgment, ordering and DLQ ownership. Make a durable status visible and choose capped retries, admission and bounded replay. A queue introduces storage, duplicate handling, alerting and lag. An in-process task can suit disposable work with a clear loss contract.</p>
+  <p><strong>Exercise.</strong> Simulate a failure before commit, after the effect and before ack, then replay. Check success and backlog age. Repeat with an older event. The <a href="order-worker.html">order worker lab</a> supplies the first experiment.</p>
+</details>
+<details>
+  <summary>A workflow spans a checkout database and an external provider</summary>
+  <p><strong>Try.</strong> Which steps can share a transaction? Which business action can be compensated and which can only be reconciled?</p>
+  <p><strong>Implement.</strong> Prefer simple atomic transactions for one data owner. For independent systems use explicit durable states and compensating actions where the business supports them. A saga requires an owner, retry and age limits, version handling and recovery from failed compensation. A lease or lock limits intent. For stale owners to be blocked, mutation storage must enforce a fencing token.</p>
+  <p><strong>Exercise.</strong> Stop a worker after the provider acts and force compensation to fail. Reconcile status and test whether a stale lease holder can still change the protected resource.</p>
+</details>
+</section>
+
+<section id="change">
+<h2>Change safety and lifecycle</h2>
+<details>
+  <summary>A deployment and a data migration overlap</summary>
+  <p><strong>Try.</strong> Find the first step after which the old binary would misread state. Decide which real operations the canary needs.</p>
+  <p><strong>Implement.</strong> Expand schema first, backfill in small conditional batches, reconcile, switch reads and contract after the compatibility window. A temporary adapter minimizes migration risk while it adds a maintenance path. Canary and feature flags constrain exposure and require representative metrics, rollback automation and cleanup. Blue-green doubles some serving resources during transition, while rolling updates need safe coexistence.</p>
+  <p><strong>Exercise.</strong> Send old and new requests during backfill and canary. Capture lock time, latency, error and correctness. Demonstrate the safe recovery path on each side of the irreversible step.</p>
+</details>
+<details>
+  <summary>A process reports healthy while it cannot serve checkout</summary>
+  <p><strong>Try.</strong> Name one startup, readiness and liveness observation and the action each triggers.</p>
+  <p><strong>Implement.</strong> Validate configuration at startup, keep probes focused, and use readiness for admitting traffic. Avoid restarting all replicas because of a shared upstream outage. On shutdown, stop advertising and admitting new work, drain inside the grace window, then close connections. Temporary surge and slower termination cost capacity; premature termination spends customer errors instead.</p>
+  <p><strong>Exercise.</strong> Exercise traffic through rollout and a node-loss variant. Use a customer check and replay verification, then test a missing secret or invalid config.</p>
+</details>
+<details>
+  <summary>A build succeeds but the deployed service regresses</summary>
+  <p><strong>Try.</strong> Choose one unit, integration, contract, load and production verification check. Place each at the cheapest boundary that proves the behavior.</p>
+  <p><strong>Implement.</strong> Pin dependencies and build once into an immutable digest. Promote the digest with separately reviewed environment config and injection of scoped secrets. Automate cheap, deterministic checks early, then exercise sampled customer behavior during rollout. Full integration tests and high-volume synthetic traffic cost time and capacity. Assign an owner, baseline and action to each gate.</p>
+  <p><strong>Exercise.</strong> Follow a PR through CI, registry and rollout. Inject a bad configuration in a prepared environment and verify the gate stops or reverts it.</p>
+</details>
+</section>
+<p>Work through a live choice in the <a href="../index.html#decisions">Decision desk</a>. Use the <a href="patterns-and-decisions.html#one-page-adr-template">one-page ADR</a> to document where a simpler option wins.</p>
+</main>
+</body>
+</html>

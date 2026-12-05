@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Service ownership capstone · StaffQuest</title>
+  <link rel="stylesheet" href="../styles.css">
+</head>
+<body>
+<header class="guide-top"><a href="../index.html#roadmap">StaffQuest roadmap</a><a href="../index.html#field-24">Week 24 field guide</a></header>
+<main class="guide">
+  <h1>Own checkout through a change</h1>
+  <p>You are taking a checkout journey from a teammate. Customers must be able to submit an order once, learn whether it was accepted and get a receipt. Product wants a faster experience. Support needs a way to explain pending outcomes. The next engineer needs to run it without you.</p>
+  <ol class="field-flow" aria-label="Service ownership workflow">
+    <li>Read and change the code</li><li>Ship and observe</li><li>Respond and reconcile</li><li>Hand off and improve</li>
+  </ol>
+
+  <h2>Prepare the environment</h2>
+  <p>Start with <a href="checkout-lab.html">Checkout on call</a> and the <a href="order-worker.html">order worker</a>. Draw their request and effect paths and produce the two correctness checks. They are small local exercises on the same checkout problem. For the deployment and recovery portion, use a prepared copy of the <a href="https://opentelemetry.io/docs/demo/">OpenTelemetry Demo</a> on Docker or Kubernetes, or your team's sanctioned sandbox. The demo has its own services and data. Remap the checkout, effect and telemetry boundaries in that environment before applying your lab reasoning.</p>
+
+  <h2>Work the ticket</h2>
+  <div class="table-scroll"><table>
+    <thead><tr><th scope="col">Responsibility</th><th scope="col">Do the work</th><th scope="col">Give the reviewer</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">Understand the product</th><td>Ask which operations may be delayed, which outcomes need reconciliation and what costs more than a slow response. Propose a launch objective and a hard correctness constraint.</td><td>One happy path, a pending/failure path, a measurable customer SLI and the source of truth.</td></tr>
+      <tr><th scope="row">Implement and review</th><td>Choose one bounded improvement: version an API response, prevent duplicate effects, or add a meaningful readiness check. Add a failing check first, implement the change and explain compatibility. Ask a peer to review it.</td><td>A small diff, tests for a valid request and a failure boundary, a reviewed decision and an explicit non-goal.</td></tr>
+      <tr><th scope="row">Deploy safely</th><td>Build once, identify the serving artifact and use a controlled rollout. Exercise actual checkout through the canary. Check release, config and migration compatibility before choosing rollback.</td><td>Commit to digest to running version, a cohort and minimum sample, a stop rule and rollback or forward-recovery procedure.</td></tr>
+      <tr><th scope="row">Operate under load</th><td>Trace one slow checkout to its critical path. Increase offered load in a prepared environment and compare successful completions, latency, errors and saturation. Test one scoped performance fix and estimate monthly spend under stated demand.</td><td>Before/after numbers at equal offered load, the first bottleneck, and the cost and customer trade-off.</td></tr>
+      <tr><th scope="row">Lead the response</th><td>Have the reviewer select an unfamiliar fault. Investigate, publish an impact update, choose a bounded mitigation and verify a customer operation and its durable effects. Keep a timeline and assign follow-ups.</td><td>The deciding evidence, rejected hypothesis, authorized action, reconciliation result and next update time.</td></tr>
+      <tr><th scope="row">Hand over service ownership</th><td>Give a second engineer the runbook and ask them to find the same signals and verify recovery without coaching. Explain which decision requires product or incident authority.</td><td>An independently used runbook, named owners, follow-up dates and feedback on one unclear step.</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2>Give a teammate a usable handoff</h2>
+  <ul>
+    <li><strong>Incident update.</strong> State affected operation, cohort, start time, current impact, evidence, mitigation owner and next update time. Timestamp observations and mark estimates.</li>
+    <li><strong>ADR or design review.</strong> State outcome, invariants, options, evidence, cost, reversible experiment, irreversible step, owner and revisit trigger. Review a proposal by asking which assumption drives it and what test could change it.</li>
+    <li><strong>Runbook and postmortem.</strong> Record how to confirm impact, exact evidence, the safe action and stop conditions, customer verification, known unknowns and follow-ups. Describe contributing conditions and assign a measurable corrective action.</li>
+  </ul>
+
+  <h2>Defend your work</h2>
+  <p>Give the reviewer 15 minutes to follow one request, release and signal, then 30 minutes to observe the unfamiliar incident. Use 10 minutes to rehearse a change and 15 to defend a decision under a new constraint. Use the <a href="assessment.html">practical gate rubric</a> and record hands-on, observed and delayed evidence in <a href="../index.html#workplace">At work</a>.</p>
+  <p>Turn a real artifact into an interview exercise. Code the smallest correctness test in 30 minutes. In a separate mock, draw the system, quantify the saturation or reliability limit and defend a simpler alternative. Tell the ownership story in two minutes, specifying your contribution, what you measured and what you would change. Use the target role to choose a <a href="interview-prep.html#checkout-mock">mock interview track</a>.</p>
+</main>
+</body>
+</html>

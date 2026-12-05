@@ -33,7 +33,7 @@ Tags show which area of the [time allocation](README.md#where-the-time-goes) eac
 - **Processes and threads:** scheduling, context switches, system calls, file descriptors, sockets.
 - **Memory:**
   - Virtual memory, and VSZ versus RSS.
-  - Working set: what Kubernetes compares against the memory limit.
+  - Working set is an estimated metric for observing memory use. Linux enforces the container memory limit through cgroup accounting.
   - Heap versus stack.
   - Page cache.
   - The out-of-memory killer, and exit code 137 (128 + SIGKILL).

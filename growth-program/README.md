@@ -8,7 +8,7 @@ The goal is practical production engineering first: understand an unfamiliar sys
 
 ## Start small
 
-Start individually or pilot with 3–4 learners for four weeks. Choose one primary browser-lab provider, one short explanation per topic, and a weekly incident session. The [static daily notebook](../daily-practice/dist/index.html) supplies the daily loop and manual tracking. No backend, cloud provisioning, or custom Docker runner is required.
+Start individually or pilot with 3–4 learners for four weeks. Choose one primary browser-lab provider, one short explanation per topic, and a weekly incident session. The [static daily notebook](../daily-practice/dist/index.html) supplies the daily loop and manual tracking. Start a week in the [production field guide](../daily-practice/dist/index.html#field), then apply the brief in a lab or workplace exercise. No backend, cloud provisioning, or custom Docker runner is required.
 
 ## Where the time goes
 
@@ -23,7 +23,7 @@ One core objective per week is enough. The detailed modules are a reference menu
 | [strategy.md](strategy.md) | Main strategy, resource comparison, daily learning loop, operating model, and four-week pilot |
 | [roadmap.md](roadmap.md) | Weekly topics and progression into supervised ownership |
 | [competency-map.md](competency-map.md) | Skill map and scope-aware evidence levels |
-| [labs-and-capstone.md](labs-and-capstone.md) | Checkout on call, prepared environments, practical exercise cards, and capstone |
+| [labs-and-capstone.md](labs-and-capstone.md) | Lab progression, prepared environments, and [service ownership capstone](../daily-practice/dist/guides/ownership.html) |
 | [assessment.md](assessment.md) | Baseline, gates, rubrics, retention, and program metrics |
 | [templates/learner-ledger.md](templates/learner-ledger.md) | Copyable manual progress tracker |
 | [interview-prep.md](interview-prep.md) | Coding, practical engineering, design, role targeting, and behavioral stories |

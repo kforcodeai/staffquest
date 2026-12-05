@@ -25,3 +25,20 @@
 .judgment-review dt{font-weight:700}
 .judgment-review dd{margin:0 0 12px}
 .judgment-summary,.starter-lab{margin-bottom:24px}
+
+/* Weekly production briefs */
+.field-stack{display:grid;gap:18px;max-width:880px}
+.field-stack h2,.field-stack h3{margin-top:0}
+.field-stack .field{margin-top:0}
+.field-stack details summary{cursor:pointer;font-weight:650}
+.field-fault{border-left:3px solid var(--line);padding-left:14px;margin:12px 0}
+.field-results{padding-left:20px;margin-bottom:0}
+.field-results li{margin:8px 0}
+.field-results p{margin:3px 0}
+#field-results section{margin-top:24px}
+.field-flow{display:flex;flex-wrap:wrap;gap:8px;padding:0;list-style:none;margin:20px 0}
+.field-flow li{padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:#edf2ff;font-weight:650;font-size:.875rem}
+.field-flow li+li::before{content:"→";margin-right:8px;color:var(--blue)}
+
+.guide details{border:1px solid var(--line);border-radius:10px;padding:13px 17px;margin:12px 0;background:#fff}
+.guide summary{cursor:pointer;font-weight:650}

@@ -17,8 +17,10 @@
   try { storage = window.localStorage; } catch { storage = {getItem(){throw new Error();},setItem(){throw new Error();}}; }
   const loaded = M.load(storage);
   let state = M.visit(loaded.state), readBlocked = !!loaded.error, storageFailed = !!loaded.error;
-  const views = ['today','roadmap','system','drills','decisions','workplace','progress'];
-  let view = views.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'today';
+  const fieldGuide = window.SQField;
+  const views = ['today','roadmap','field','system','drills','decisions','workplace','progress'];
+  const validRoute = route => views.includes(route) || fieldGuide.isWeek(route);
+  let view = validRoute(location.hash.slice(1)) ? location.hash.slice(1) : 'today';
   let step = 'learn', errors = [], toastTimer;
   const dayLabels = ['Understand', 'Inspect', 'Debug', 'Code & explain', 'Prove & reflect'];
   const dayTimes = [45, 90, 60, 60, 45];
@@ -40,9 +42,10 @@
   }
   function focusMain() { document.getElementById('main')?.focus({preventScroll:true}); window.scrollTo({top:0,behavior:'instant'}); }
   function header(stats) {
-    const phase = Math.floor(state.cursor / 30);
+    const phase = fieldGuide.isWeek(view) ? Math.floor((Number(view.slice(6)) - 1) / 6) : Math.floor(state.cursor / 30);
+    const activeView = fieldGuide.isWeek(view) ? 'field' : view;
     return '<div class="shell"><aside class="sidebar"><div class="brand"><span class="brand-mark">S</span>StaffQuest</div><div class="brand-sub">The production notebook</div><nav class="nav" aria-label="Main navigation">' +
-      views.map(key => '<button data-view="' + key + '" class="' + (view === key ? 'active' : '') + '"' + (view === key ? ' aria-current="page"' : '') + '>' + icon(key) + '<span>' + ({today:'Today',roadmap:'Roadmap',system:'System map',drills:'Incident room',decisions:'Decision desk',workplace:'At work',progress:'Progress'}[key]) + '</span></button>').join('') +
+      views.map(key => '<button data-view="' + key + '" class="' + (activeView === key ? 'active' : '') + '"' + (activeView === key ? ' aria-current="page"' : '') + '>' + icon(key) + '<span>' + ({today:'Today',roadmap:'Roadmap',field:'Field guide',system:'System map',drills:'Incident room',decisions:'Decision desk',workplace:'At work',progress:'Progress'}[key]) + '</span></button>').join('') +
       '</nav><div class="sidebar-note"><div class="eyebrow">The long game</div><strong>Become the calm in the incident.</strong><p>One mechanism. One useful experiment. A little more judgment.</p><div class="track"><i style="width:' + (stats.done / 120 * 100) + '%"></i></div><span class="small">' + stats.done + ' of 120 field missions</span></div></aside><div class="main-wrap"><header class="topbar"><span class="location">' + esc(D.phases[phase]) + '</span><span class="status"><span class="save-dot" aria-hidden="true"></span><span data-save-label>' + (storageFailed||window.SQOps.status().failed ? 'Not saved · export a backup' : 'Saved on this browser') + '</span></span></header><main id="main" class="content" tabindex="-1">' +
       (storageFailed ? '<div class="warning storage-banner" role="alert">' + esc(loaded.error && readBlocked ? loaded.error : 'Browser storage is unavailable or full. Changes remain in memory. Export a backup before closing this page.') + ' <button class="btn small" data-action="export">Export current notes</button></div>' : '');
   }
@@ -55,12 +58,13 @@
       (item.completedAt ? '<div class="success"><strong>Field note complete.</strong> You can revisit it anytime. <button class="btn small" data-action="next">Choose next mission</button></div>' : '') +
       '<section class="hero"><div class="eyebrow">' + esc(unit.area) + ' / ' + esc(dayLabels[weekday]) + '</div><h2>' + esc(unit.hook) + '</h2><p>' + esc(unit.title) + '</p><div class="hero-meta"><span>About ' + dayTimes[weekday] + ' min</span><span>Existing resources · manual progress</span>' + ([5,11,17,23].includes(week) && weekday===4 ? '<span>Checkpoint week</span>' : '') + '</div></section>' +
       ((week === 0 && weekday < 2) || (week === 9 && weekday === 1) ? '<div class="callout starter-lab"><strong>Run your first API incident</strong><p>Use your hands-on slot to send real requests, inspect Redis, and prove that a repeated checkout creates one order.</p><a class="btn small" href="guides/checkout-lab.html">Open the lab</a></div>' : '') +
+      (week===10 && weekday===1 ? '<div class="callout starter-lab"><strong>Trace a receipt after a worker crash</strong><p>Inspect what persisted and prove safe replay with a real local database.</p><a class="btn small" href="guides/order-worker.html">Open the worker lab</a></div>' : '') +
       '<div class="workspace"><section class="card" aria-label="Daily mission"><div class="steps" role="tablist" aria-label="Mission steps">' +
       ['learn','practice','check','log'].map((key,n) => '<button class="step ' + (step===key?'active ':'') + (done[key]?'done':'') + '" role="tab" aria-selected="' + (step===key) + '" aria-controls="step-panel" id="tab-' + key + '" data-step="' + key + '"><span class="step-num">' + (done[key]?'✓':n+1) + '</span>' + ({learn:'Learn',practice:'Practise',check:'Check',log:'Log'}[key]) + '</button>').join('') +
       '</div><div class="card-body" id="step-panel" role="tabpanel" aria-labelledby="tab-' + step + '">' + panel(unit,item,weekday,questions) + '</div></section>' +
       '<aside class="aside"><section class="card"><div class="card-body"><span class="aside-title">Today’s finish line</span><ul class="checklist">' +
       [['learn','Explain the core idea'],['practice','Attempt the task'],['check','Try the short check'],['log','Keep a useful note']].map(([key,label]) => '<li class="' + (done[key]?'yes':'') + '"><span class="tick">' + (done[key]?'✓':'') + '</span>' + label + '</li>').join('') +
-      '</ul></div></section><section class="card"><div class="card-body"><span class="aside-title">Go deeper</span><h3>Know the system behind it.</h3><p class="small muted">Internals, known failure points, tools, and how the platform fits together.</p><p>'+out('guides/curriculum.html#m'+String(Math.min(week+1,23)).padStart(2,'0'),'This topic in depth','btn small')+'</p><p>'+out('guides/platform-map.html','Map the company platform','btn small')+'</p>'+out('guides/index.html','Open the field manual','btn small')+'</div></section><section class="card"><div class="card-body"><span class="aside-title">Interview transfer</span><h3>Explain your reasoning.</h3><p class="small muted">' + esc(unit.decision) + '</p><p class="small muted">Practise one timed coding problem each week. Name your assumptions. Compare an alternative. Say what evidence would change your mind.</p><a href="guides/interview-prep.html">Interview practice guide</a></div></section><section class="card"><div class="card-body"><span class="aside-title">Keep it honest</span><p class="small muted" style="margin:10px 0 0">Reading, simulation, and hands-on work count as different practice. Record what you actually did. Mistakes are useful.</p></div></section></aside></div>';
+      '</ul></div></section><section class="card"><div class="card-body"><span class="aside-title">Go deeper</span><h3>Know the system behind it.</h3><p class="small muted">Internals, known failure points, tools, and how the platform fits together.</p><p><a class="btn small" href="#'+fieldGuide.weekRoute(week+1)+'">Open this week’s field guide</a></p><p>'+out('guides/platform-map.html','Map the company platform','btn small')+'</p>'+out('guides/index.html','Open the field manual','btn small')+'</div></section><section class="card"><div class="card-body"><span class="aside-title">Interview transfer</span><h3>Explain your reasoning.</h3><p class="small muted">' + esc(unit.decision) + '</p><p class="small muted">Practise one timed coding problem each week. Name your assumptions. Compare an alternative. Say what evidence would change your mind.</p><a href="guides/interview-prep.html">Interview practice guide</a></div></section><section class="card"><div class="card-body"><span class="aside-title">Keep it honest</span><p class="small muted" style="margin:10px 0 0">Reading, simulation, and hands-on work count as different practice. Record what you actually did. Mistakes are useful.</p></div></section></aside></div>';
   }
   function panel(unit,item,weekday,questions) {
     if (step==='learn') return '<div class="lesson"><span class="eyebrow muted">The mechanism</span><h2 style="margin-top:8px">' + esc(unit.title) + '</h2>' + unit.lesson.map(p=>'<p>'+esc(p)+'</p>').join('') +
@@ -100,7 +104,7 @@
     return '<div class="page-intro"><div><div class="eyebrow muted">24 weeks · 120 field missions</div><h1>Your route to reliable.</h1><p class="muted">Production engineering first. Deeper distributed systems later. Move at the pace the evidence supports.</p></div><button class="btn primary" data-view="today">Resume practice</button></div><div class="card card-body"><strong>'+stats.done+' missions completed</strong><div class="track" style="margin:12px 0"><i style="width:'+(stats.done/120*100)+'%"></i></div><p class="small muted" style="margin:0">Five field missions total about five hours. Reserve another hour for weekly review or a mentor/peer. Weekends are for a light revisit or rest. Missed a day? Simply continue. Every sixth week includes a practical checkpoint.</p><p style="margin-bottom:0"><a href="guides/cloud-practicum.html">Cloud and distributed systems practicum · Weeks 19–24</a></p></div>' +
       D.phases.map((phase,p)=>'<section><div class="phase-head"><h2>'+esc(phase)+'</h2><span class="pill">Weeks '+(p*6+1)+'–'+(p*6+6)+'</span></div><div class="week-list">'+D.units.slice(p*6,p*6+6).map((unit,i)=>{
         const week=p*6+i, complete=Array.from({length:5},(_,d)=>M.entry(state,week*5+d).completedAt).filter(Boolean).length;
-        return '<article class="card week-row"><div class="week-number">'+String(week+1).padStart(2,'0')+'</div><div><h3>'+esc(unit.title)+'</h3><p>'+esc(unit.area)+' · '+complete+'/5 complete'+([5,11,17,23].includes(week)?' · practical checkpoint':'')+'</p></div><div class="days" aria-label="Week '+(week+1)+' missions">'+Array.from({length:5},(_,d)=>{
+        return '<article class="card week-row"><div class="week-number">'+String(week+1).padStart(2,'0')+'</div><div><h3>'+esc(unit.title)+'</h3><p>'+esc(unit.area)+' · '+complete+'/5 complete'+([5,11,17,23].includes(week)?' · practical checkpoint':'')+'</p><a class="small" href="#'+fieldGuide.weekRoute(week+1)+'">Field guide</a></div><div class="days" aria-label="Week '+(week+1)+' missions">'+Array.from({length:5},(_,d)=>{
           const day=week*5+d, completed=!!M.entry(state,day).completedAt;
           return '<button class="day-button '+(day===state.cursor?'current ':'')+(completed?'complete':'')+'" data-day="'+day+'" aria-label="Week '+(week+1)+', day '+(d+1)+': '+dayLabels[d]+(completed?', completed':'')+'" title="'+dayLabels[d]+'">'+(completed?'✓':d+1)+'</button>';
         }).join('')+'</div></article>';
@@ -118,7 +122,7 @@
   }
   function render() {
     const stats=M.stats(state,D.units);
-    app.innerHTML=header(stats)+(view==='roadmap'?roadmap(stats):view==='progress'?progress(stats):['system','drills','decisions','workplace'].includes(view)?window.SQOps.render(view):today())+
+    app.innerHTML=header(stats)+((view==='field'||fieldGuide.isWeek(view))?fieldGuide.render(view):view==='roadmap'?roadmap(stats):view==='progress'?progress(stats):['system','drills','decisions','workplace'].includes(view)?window.SQOps.render(view):today())+
       '<footer class="footer privacy">Made for useful practice, not busywork. External providers set their own access and pricing. Concepts and linked resource pages reviewed December 2026. Nothing here provisions infrastructure or sends your learning notes to an AI.</footer></main></div></div>';
   }
   function download(name,text,type) {
@@ -155,6 +159,7 @@
     }
   });
   function updateField(event) {
+    if (fieldGuide.input(event.target)) return;
     if(window.SQOps.input(event.target)) {
       const label = document.querySelector('[data-save-label]');
       if (label) label.textContent = storageFailed || window.SQOps.status().failed ? 'Not saved · export a backup' : 'Saved on this browser';
@@ -187,7 +192,7 @@
     event.preventDefault(); const list=['learn','practice','check','log'], current=list.indexOf(step);
     step=event.key==='Home'?list[0]:event.key==='End'?list[3]:list[(current+(event.key==='ArrowRight'?1:3))%4]; render(); document.getElementById('tab-'+step).focus();
   });
-  window.addEventListener('hashchange',()=>{ const hash=location.hash.slice(1); if (views.includes(hash)&&hash!==view) {view=hash;render();focusMain();} });
+  window.addEventListener('hashchange',()=>{ const hash=location.hash.slice(1)||'today'; if (validRoute(hash)&&hash!==view) {view=hash;render();focusMain();} });
   window.addEventListener('storage',event=>{
     if (event.key!=='staffquest.daily.v1') return;
     if (event.newValue===null) {readBlocked=true;storageFailed=true;render();notify('Notebook storage was cleared elsewhere. Export this tab before replacing it.');return;}

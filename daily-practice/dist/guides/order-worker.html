@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Order worker lab · StaffQuest</title>
+  <link rel="stylesheet" href="../styles.css">
+</head>
+<body>
+<header class="guide-top"><a href="../index.html#field-11">Week 11 field guide</a><a href="ownership.html">Service ownership</a></header>
+<main class="guide">
+  <h1>Did the receipt go out?</h1>
+  <p>An order was accepted and the receipt worker stopped before it marked its job complete. Your task is to determine which write survived, resume the work and prove the customer got one receipt.</p>
+  <ol class="field-flow" aria-label="Checkout order and receipt flow">
+    <li>Order and outbox commit</li><li>Worker polls pending order</li><li>Receipt provider commits effect</li><li>Worker acknowledges locally</li>
+  </ol>
+  <p>The lab uses two SQLite files and separate command invocations. One file represents checkout and the other a receipt provider that can deduplicate by key. The local poll stands in for work delivery. In a broker-backed deployment, publishing and broker acknowledgment each introduce another failure boundary.</p>
+
+  <h2>1. Establish the baseline</h2>
+  <p>From the repository root, use Node.js 22.13 or later with its bundled SQLite API. All data lives in a new temporary directory.</p>
+  <pre><code>LAB=daily-practice/dist/labs/order-worker.mjs
+ORDER_RUN=$(mktemp -d)
+node "$LAB" "$ORDER_RUN" accept order-100
+node "$LAB" "$ORDER_RUN" work
+node "$LAB" "$ORDER_RUN" verify order-100</code></pre>
+  <p>Record the acceptance, one receipt and acknowledged work. Run the same acceptance and worker commands a second time and predict what changes. The baseline gives you a comparison for the incident.</p>
+
+  <h2>2. Investigate an interrupted job</h2>
+  <p>A teammate restarts the worker after an unexpected exit. Before inspecting state, draw two timelines with the last durable operation in different places. Identify what would distinguish them.</p>
+  <pre><code>node "$LAB" "$ORDER_RUN" accept order-101
+node "$LAB" "$ORDER_RUN" work --stop-after-effect
+node "$LAB" "$ORDER_RUN" inspect</code></pre>
+  <p>The injected interruption exits with status 75. Choose whether to retry, mark the job complete or pause and investigate. Which data is authoritative for that choice?</p>
+  <pre><code>node "$LAB" "$ORDER_RUN" work
+node "$LAB" "$ORDER_RUN" verify order-101</code></pre>
+  <details>
+    <summary>Compare with an expert investigation</summary>
+    <p>The order and outbox are committed together. The independent receipt store already has the effect, but the application still shows pending. Restarting with the same provider key returns to a known state. Verification proves both acknowledgment and one receipt. Marking the job complete based on the process exit or the pending flag alone would leave the external outcome unverified.</p>
+  </details>
+
+  <h2>3. Reproduce the regression</h2>
+  <p>In a fresh directory, an engineer changes the worker to use a new key on every attempt. Predict which part of verification fails before running the commands.</p>
+  <pre><code>BROKEN_RUN=$(mktemp -d)
+node "$LAB" "$BROKEN_RUN" accept order-102
+node "$LAB" "$BROKEN_RUN" work --allow-duplicate --stop-after-effect
+node "$LAB" "$BROKEN_RUN" work --allow-duplicate
+node "$LAB" "$BROKEN_RUN" verify order-102</code></pre>
+  <p>Verify exits with status 1 when it observes a receipt count of two. Preserve the evidence, then repeat the sequence in a different temporary directory with a stable key. An already delivered duplicate needs a product or support response even after stopping recurrence.</p>
+
+  <h2>4. Change the constraint</h2>
+  <ul>
+    <li>Interrupt <code>accept order-103 --stop-before-commit</code>. Check for an order without work, then retry normal acceptance. Explain why the outcome differs from losing a reply after commit.</li>
+    <li>Suppose provider keys expire after 24 hours and the retry arrives after 26. Write a pending state, a reconciliation source and a handoff for unknown outcomes.</li>
+    <li>Suppose a version-2 update arrives before version 1. Propose and test a durable ordering rule that keeps the customer-visible state from going backwards.</li>
+  </ul>
+  <p>Bring your timeline, the before/after ledger, the verification exit status and the scope of your guarantee to <a href="../index.html#workplace">At work</a>. When finished, remove the two temporary directories created above. Read the <a href="https://nodejs.org/api/sqlite.html">Node SQLite API</a> to inspect how the implementation stores transactions and constraints.</p>
+</main>
+</body>
+</html>

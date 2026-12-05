@@ -70,7 +70,7 @@ curl -sS "$BASE/metrics"</code></pre>
       <pre><code>kill -CONT "$LAB_REDIS_PID"</code></pre>
       <p>Both faults can show a 503. A fresh key and a replay narrow what is broken. Use the request ID, process state, and Redis signals to distinguish them. In this exercise the order and deduplication record are one atomic Redis write. A real service should define its durable order invariant separately from disposable cache state.</p>
     </details>
-    <h2>Change the API in week 8</h2>
+    <h2 id="code-change">Change the API in week 8</h2>
     <p>Add a read-only status endpoint for a checkout attempt, scoped to the same demo account as the POST. Define how clients distinguish a missing order, a dependency failure, and a completed order. Write checks for those three states, a mismatched payload, and concurrent duplicates. Review how the contract would change if a payment provider could commit before the API received its response.</p>
     <p class="guide-resource"><a href="../index.html#decisions">Compare the Redis decision case</a> · <a href="https://redis.io/docs/latest/develop/reference/eviction/" target="_blank" rel="noopener noreferrer">Redis eviction documentation</a></p>
   </main>

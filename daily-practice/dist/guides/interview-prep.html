@@ -129,6 +129,23 @@ Next role-specific mock:
 <h2>Story bank</h2>
 <p>Aim for a small set of strong stories: an incident, a difficult bug, a reliability improvement, a design trade-off, an unsuccessful decision and correction, a cross-team disagreement, a delivery/migration, and helping someone else improve. These are prompts, not quotas that justify inventing experience.</p>
 <p>Record context and stakes, personal responsibility, evidence, alternatives, decision, collaboration, outcome, and what changed afterward. Distinguish lab, shared project, and paid production work. Attribute team outcomes accurately and avoid sharing confidential incident/customer details in interviews.</p>
+<h2 id="checkout-mock">Run a checkout mock</h2>
+<p>Set a timer and attempt each prompt with a peer before opening the review. Use the coding and design portions as separate sessions when time is limited. Score 0 if unseen, 1 if it required a hint and 2 if demonstrated independently. Repeat on a new constraint and track the same scores.</p>
+<ol>
+  <li><strong>Coding · 30 minutes.</strong> Given an unsorted list of receipt events <code>(tenant, order, version, status)</code>, return the highest-version event for each tenant/order pair. Reject conflicting statuses for any identical tenant, order and version. State the result ordering contract before writing code. Test no events, repeated events, cross-tenant IDs, and an old event arriving late.</li>
+  <li><strong>Debugging · 15 minutes.</strong> Open <a href="../index.html#drills">Incident room</a>, choose an unseen incident and narrate impact, two hypotheses and a distinguishing observation. Have your interviewer change the incident's constraint once you have verified recovery.</li>
+  <li><strong>Design · 30 minutes.</strong> Design checkout and receipt delivery for 200 orders/s peak, with five minutes allowed for receipts and one visible effect per order. Estimate the backlog after a 60-second worker outage and the drain time at 260 receipts/s while peak arrivals continue. Compare a synchronous provider call with a queued worker and explain failure, rollback and customer pending states.</li>
+  <li><strong>Collaboration · 10 minutes.</strong> Describe a disagreement about a system change. Ground your story in a real project or label it as a lab. Explain how you found the decisive assumption, invited opposing evidence and gave the next operator a usable handoff.</li>
+</ol>
+<details>
+  <summary>Review after your attempt</summary>
+  <ul>
+    <li><strong>Coding.</strong> A one-pass map keyed by the full tenant/order/version tuple can detect conflicts at any version, including old versions. Track the maximum by tenant/order separately or derive it afterward. Use collision-safe composite keys. Expected time and space are O(n) with hashing, before sorting if a sorted result is required.</li>
+    <li><strong>Debugging.</strong> Assess whether the observation distinguishes hypotheses, the change is scoped and customer verification proves correctness. A graph moving in the right direction is only one signal.</li>
+    <li><strong>Design.</strong> The outage creates 12,000 pending receipts. At 60/s net capacity, the queue clears in 200 seconds under the stated constant rates. Under FIFO and deterministic service, clearance time and each receipt's wait differ. Check oldest work age, changing arrivals, retries and live provider capacity before promising the five-minute objective. Explain which store or provider enforces the effect invariant.</li>
+    <li><strong>Collaboration.</strong> Name the decision, your role, the measurable outcome and something you would revise. A reviewer should be able to distinguish your observation from a forecast.</li>
+  </ul>
+</details>
 <h2>Readiness review and optional application sprint</h2>
 <p>Evaluate coding, practical work, design, and behavioral evidence separately on unseen role-relevant tasks. A reasonable internal check is two comparable mocks on different days, independent reasoning, working relevant solutions/checks, and clear handling of a changed constraint. Use actual role expectations; “two mediums in 45 minutes” is not a universal hiring standard.</p>
 <p>If applications are near, replace ordinary lessons with a 6–8 week sprint. Budget three hours for coding and review, 90 minutes for design mocks, one hour for debugging/domain practice, and 30 minutes for behavioral stories. Keep one production drill in the debugging hour. Use the <a href="../index.html#decisions">Decision desk</a> to practise a written trade-off, then explain it aloud with a new constraint.</p>

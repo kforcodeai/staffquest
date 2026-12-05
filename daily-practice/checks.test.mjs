@@ -3,21 +3,26 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 const source = name => fs.readFileSync(new URL('./dist/' + name, import.meta.url), 'utf8');
+const scripts = Array.from(source('index.html').matchAll(/<script defer src="([^"]+)"><\/script>/g), match => match[1]);
 function setup(saved = null, unavailable = false) {
   const memory = new Map(saved ? [['staffquest.daily.v1', saved]] : []);
-  const events = {}, downloads = [], blobs = [];
+  const events = {}, windowEvents = {}, downloads = [], blobs = [];
   const element = () => ({innerHTML:'', textContent:'', value:'', dataset:{}, classList:{add(){},remove(){}}, addEventListener(){}, focus(){}, scrollIntoView(){}, append(){}, remove(){}, click(){}});
   const app = element(); app.addEventListener = (name,fn) => {events[name]=fn;};
-  const nodes = new Map([['app',app],['notice',element()],['main',element()],['import-file',element()]]);
+  const nodes = new Map([['app',app],['notice',element()],['main',element()],['import-file',element()],['field-results',element()]]);
   const storage = {getItem:k => {if(unavailable)throw Error('blocked');return memory.get(k)??null;},setItem:(k,v)=>{if(unavailable)throw Error('blocked');memory.set(k,v);}};
-  const sandbox = {console, Date, JSON, Blob, URL:{createObjectURL:blob=>{blobs.push(blob);return 'blob:test';},revokeObjectURL(){}}, setTimeout:()=>1,clearTimeout(){}, localStorage:storage, location:{hash:''},scrollTo(){},confirm:()=>true,addEventListener(){},
+  const sandbox = {console, Date, JSON, Blob, URL:{createObjectURL:blob=>{blobs.push(blob);return 'blob:test';},revokeObjectURL(){}}, setTimeout:()=>1,clearTimeout(){}, localStorage:storage, location:{hash:''},scrollTo(){},confirm:()=>true,addEventListener(name,fn){windowEvents[name]=fn;},
     document:{getElementById:id => nodes.get(id)||element(),querySelector:selector=>selector==='[data-save-label]'?element():selector==='.storage-banner'&&app.innerHTML.includes('storage-banner')?element():null,
       createElement:()=>({...element(),click(){downloads.push(this.download);}}),body:{append(){}}}};
   sandbox.window=sandbox; vm.createContext(sandbox);
-  for(const name of ['data.js','model.js','operations-data.js','workplace-data.js','decision-data.js','decisions.js','operations.js'])vm.runInContext(source(name),sandbox);
+  for (const name of scripts.filter(name => name !== 'app.js')) vm.runInContext(source(name),sandbox);
   const click=dataset=>events.click({target:{closest:()=>({dataset})}});
   const input=(field,value,type='text')=>events.input({target:{dataset:{field},value,type,checked:!!value}});
-  return {sandbox,M:sandbox.SQModel,D:sandbox.SQ_DATA,app,memory,storage,events,downloads,blobs,click,input,boot:()=>vm.runInContext(source('app.js'),sandbox)};
+  const route = hash => {
+    sandbox.location.hash = '#' + hash;
+    windowEvents.hashchange();
+  };
+  return {sandbox,M:sandbox.SQModel,D:sandbox.SQ_DATA,app,memory,storage,events,downloads,blobs,click,input,route,boot:()=>vm.runInContext(source('app.js'),sandbox)};
 }
 test('curriculum covers 24 topics, 120 missions and 48 explained questions',()=>{
   const {M,D}=setup(); assert.equal(D.units.length,24); assert.equal(M.TOTAL,120);
@@ -131,7 +136,7 @@ test('every incident can be completed from its packet; retries and hints are not
     h.click({ops:'complete'});assert.match(h.app.innerHTML,/thinking prompts used/);
     h.click({ops:'back'});
   }
-  assert.equal(h.sandbox.SQOps.snapshot().runs.filter(r=>r.completedAt).length,4);
+  assert.equal(h.sandbox.SQOps.snapshot().runs.filter(r=>r.completedAt).length,h.sandbox.SQ_OPS_DATA.cases.length);
 });
 
 test('operations imports reject impossible progress and unsafe fields before restoring',()=>{
@@ -243,4 +248,68 @@ test('decision reviews open only after reasoning is recorded and backups retain 
   assert.match(h.app.innerHTML, /Expert review of the changed constraint/);
   assert.equal(O.snapshot().decisions['ambiguous-charge'].first.diagnosis, original);
   assert.ok(O.parse(O.snapshot()).decisions['ambiguous-charge'].transfer.submittedAt);
+});
+
+test('field guide search, week routes, failure links and decision handoffs work through the app', () => {
+  const h = setup();
+  h.sandbox.location.hash = '#field-24';
+  h.boot();
+  assert.match(h.app.innerHTML, /Capstone: restore, improve, explain/);
+  assert.match(h.app.innerHTML, /guides\/ownership\.html/);
+  assert.match(h.app.innerHTML, /data-view="field" class="active" aria-current="page"/);
+  assert.doesNotMatch(h.app.innerHTML, /curriculum\.html#m23/);
+
+  h.route('field');
+  const search = query => {
+    h.events.input({target: {id: 'field-search', value: query, dataset: {}}});
+    return h.sandbox.document.getElementById('field-results').innerHTML;
+  };
+  assert.match(search('CDC'), /#field-19/);
+  assert.match(search('connection pool'), /#field-09/);
+  assert.match(search('corruption'), /divergence and suspected data corruption/);
+  assert.match(search('<script>unknown</script>'), /No matches/);
+
+  const referenced = new Set();
+  const cases = h.sandbox.SQ_DECISIONS;
+  assert.equal(new Set(cases.map(item => item.id)).size, cases.length);
+  assert.equal(h.sandbox.SQ_FIELD.length, 24);
+  for (const [i, lesson] of h.sandbox.SQ_FIELD.entries()) {
+    h.route(h.sandbox.SQField.weekRoute(i + 1));
+    assert.match(h.app.innerHTML, /Predict first/);
+    assert.match(h.app.innerHTML, /System path/);
+    assert.match(h.app.innerHTML, /Bring to review/);
+    for (const fault of lesson.failures) {
+      referenced.add(fault);
+      assert.ok(h.sandbox.SQ_FIELD_FAILURES[fault], fault);
+    }
+    if (lesson.decision) assert.ok(cases.some(item => item.id === lesson.decision), lesson.decision);
+    for (const [, href] of lesson.links) {
+      const [page, fragment] = href.split('#');
+      const html = source(page);
+      if (fragment) assert.ok(html.includes('id="' + fragment + '"'), href);
+    }
+  }
+  assert.deepEqual([...referenced].sort(), Object.keys(h.sandbox.SQ_FIELD_FAILURES).sort());
+  for (const failure of Object.values(h.sandbox.SQ_FIELD_FAILURES)) {
+    if (failure.href) {
+      const [page, fragment] = failure.href.split('#');
+      assert.ok(source(page).includes('id="' + fragment + '"'), failure.href);
+    }
+  }
+
+  h.route('field-23');
+  h.click({view: 'decisions', openJudgment: 'quarter-plan'});
+  assert.match(h.app.innerHTML, /Pick the quarter’s reliability work/);
+  assert.doesNotMatch(h.app.innerHTML, /This supports correctness and a real customer pilot/);
+  const write = (field, value) => h.events.input({target: {dataset: {judgmentField: field}, value}});
+  write('diagnosis', 'Duplicate orders have a measured customer and support cost.');
+  write('plan', 'Deliver the correctness fix first and reserve support capacity.');
+  write('tradeoff', 'A smaller preview could validate whether projected sales convert.');
+  write('verification', 'Check duplicate credits and customer completion across cohorts.');
+  h.click({judgment: 'submit'});
+  assert.match(h.app.innerHTML, /This supports correctness and a real customer pilot/);
+  h.route('');
+  assert.match(h.app.innerHTML, /Build calm under pressure/);
+  assert.equal(h.sandbox.SQOps.parse(h.sandbox.SQOps.snapshot()).decisions['quarter-plan'].first.plan,
+    'Deliver the correctness fix first and reserve support capacity.');
 });
