@@ -150,7 +150,8 @@
 
     return '<div class="page-intro"><div><div class="eyebrow muted">Week ' + item.week + ' · ' + escape(item.track) +
       '</div><h1>' + escape(item.title) + '</h1><p>' + escape(item.brief) + '</p></div></div>' +
-      '<button class="btn small" data-judgment="back">All decision cases</button><div class="judgment-stack">' +
+      '<div class="backup"><button class="btn small" data-judgment="back">All decision cases</button>' +
+      root.SQService.forDecision(item.id) + '</div><div class="judgment-stack">' +
       '<div class="callout"><h2>' + escape(item.question) + '</h2>' +
       (item.artifact ? '<p class="small">Write a working draft of your ' + escape(item.artifact.toLowerCase()) + '.</p>' : '') + '</div>' + brief(item) +
       (first.submittedAt ? review(first, item.review) + '<section class="card card-body"><h2>Interview follow-up</h2><p>' +

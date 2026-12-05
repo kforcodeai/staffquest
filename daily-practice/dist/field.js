@@ -38,7 +38,7 @@
   }
 
   function index() {
-    return '<div class="page-intro"><div><h1>Production field guide</h1><p class="muted">Open a weekly brief or look up a mechanism, tool or symptom while you work.</p></div></div>' +
+    return '<div class="page-intro"><div><h1>Production field guide</h1><p class="muted">Open a weekly brief or look up a mechanism, tool or symptom while you work.</p></div><a class="btn" href="#coverage">Browse the growth plan</a></div>' +
       '<section class="card card-body field-stack"><label for="field-search" class="field">Find a topic or failure</label>' +
       '<input id="field-search" type="text" value="' + esc(query) + '" placeholder="Try connection pool, TLS, CPU throttling, CDC…" maxlength="120" autocomplete="off">' +
       '<div id="field-results" aria-live="polite">' + results() + '</div></section>';
@@ -73,6 +73,7 @@
       (lesson.decision ? '<section class="card card-body"><h2>Make a call</h2><p>Record your reasoning before opening the expert review.</p>' +
         '<button class="btn primary" data-view="decisions" data-open-judgment="' + esc(lesson.decision) + '">Try the decision case</button></section>' : '') +
       (root.SQMindset ? root.SQMindset.forWeek(week) : '') +
+      root.SQService.forWeek(week) +
       '<nav class="backup" aria-label="Adjacent weeks">' +
       (week > 1 ? weekLink(week - 1, 'Previous week', 'btn') : '') +
       (week < lessons.length ? weekLink(week + 1, 'Next week', 'btn') : '') + '</nav></div>';

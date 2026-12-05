@@ -3,6 +3,7 @@
   const M = window.SQModel, D = window.SQ_DATA, app = document.getElementById('app');
   const icons = {
     today: '<rect x="3" y="4" width="18" height="17" rx="3"/><path d="M8 2v4m8-4v4M3 10h18m-13 5 3 3 5-5"/>',
+    service: '<circle cx="6" cy="5" r="2"/><circle cx="18" cy="19" r="2"/><path d="M6 7v7a5 5 0 0 0 5 5h5M10 5h8m-3-3 3 3-3 3"/>',
     roadmap: '<path d="M4 5h6v6H4zm10 8h6v6h-6zM10 8h7v5M7 11v6h7"/>',
     progress: '<path d="M4 20V11m8 9V4m8 16v-6M2 20h20"/>',
     system: '<rect x="2" y="8" width="6" height="8" rx="1"/><rect x="16" y="3" width="6" height="7" rx="1"/><rect x="16" y="14" width="6" height="7" rx="1"/><path d="M8 12h4m4-6h-4v12h4"/>',
@@ -19,9 +20,10 @@
   const loaded = M.load(storage);
   let state = M.visit(loaded.state), readBlocked = !!loaded.error, storageFailed = !!loaded.error;
   const fieldGuide = window.SQField;
-  const views = ['today','mindset','roadmap','field','system','drills','decisions','workplace','progress'];
+  const service = window.SQService, rollout = window.SQRollout;
+  const views = ['today','service','mindset','roadmap','field','system','drills','decisions','workplace','progress'];
   const mind = window.SQMindset;
-  const validRoute = route => views.includes(route) || fieldGuide.isWeek(route) || mind.isRoute(route);
+  const validRoute = route => views.includes(route) || route === 'rollout' || service.isRoute(route) || fieldGuide.isWeek(route) || mind.isRoute(route);
   let view = validRoute(location.hash.slice(1)) ? location.hash.slice(1) : 'today';
   let step = 'learn', errors = [], toastTimer;
   const dayLabels = ['Understand', 'Inspect', 'Debug', 'Code & explain', 'Prove & reflect'];
@@ -80,9 +82,10 @@
   function focusMain() { document.getElementById('main')?.focus({preventScroll:true}); window.scrollTo({top:0,behavior:'instant'}); }
   function header(stats) {
     const phase = fieldGuide.isWeek(view) ? Math.floor((Number(view.slice(6)) - 1) / 6) : Math.floor(state.cursor / 30);
-    const activeView = fieldGuide.isWeek(view) ? 'field' : mind.isRoute(view) ? 'mindset' : view;
+    const activeView = fieldGuide.isWeek(view) ? 'field' : mind.isRoute(view) ? 'mindset' :
+      service.isRoute(view) || view === 'rollout' ? 'service' : view;
     return '<div class="shell"><aside class="sidebar"><div class="brand"><span class="brand-mark">S</span>StaffQuest</div><div class="brand-sub">The production notebook</div><nav class="nav" aria-label="Main navigation">' +
-      views.map(key => '<button data-view="' + key + '" class="' + (activeView === key ? 'active' : '') + '"' + (activeView === key ? ' aria-current="page"' : '') + '>' + icon(key) + '<span>' + ({today:'Today',mindset:'Staff mindset',roadmap:'Roadmap',field:'Field guide',system:'System map',drills:'Incident room',decisions:'Decision desk',workplace:'At work',progress:'Progress'}[key]) + '</span></button>').join('') +
+      views.map(key => '<button data-view="' + key + '" class="' + (activeView === key ? 'active' : '') + '"' + (activeView === key ? ' aria-current="page"' : '') + '>' + icon(key) + '<span>' + ({today:'Today',service:'Service journey',mindset:'Staff mindset',roadmap:'Roadmap',field:'Field guide',system:'System map',drills:'Incident room',decisions:'Decision desk',workplace:'At work',progress:'Progress'}[key]) + '</span></button>').join('') +
       '</nav>' + rankNote(stats) + '</aside><div class="main-wrap"><header class="topbar"><span class="location">' + esc(D.phases[phase]) + '</span><span class="status"><span class="save-dot" aria-hidden="true"></span><span data-save-label>' + (storageFailed||window.SQOps.status().failed ? 'Not saved · export a backup' : 'Saved on this browser') + '</span></span></header><main id="main" class="content" tabindex="-1">' +
       (storageFailed ? '<div class="warning storage-banner" role="alert">' + esc(loaded.error && readBlocked ? loaded.error : 'Browser storage is unavailable or full. Changes remain in memory. Export a backup before closing this page.') + ' <button class="btn small" data-action="export">Export current notes</button></div>' : '');
   }
@@ -91,7 +94,7 @@
     const week = Math.floor(state.cursor / 5), weekday = state.cursor % 5, unit = D.units[week], item = M.entry(state,state.cursor);
     const questions = currentQuestions(), checked = questions.every(q => item.answers[q.key]);
     const done = {learn:item.learned,practice:item.practiced,check:checked,log:!!item.completedAt};
-    return '<div class="page-intro"><div><div class="eyebrow muted">Your daily fieldwork</div><h1>Build calm under pressure.</h1><p class="muted">Learn the mechanism. Try it. Keep the evidence.</p><div class="backup"><button class="btn small" data-view="mindset">Train staff thinking</button><button class="btn small" data-view="system">Connect the platform</button><button class="btn small" data-view="drills">Try an incident packet</button><button class="btn small" data-view="decisions">Make a technical decision</button></div></div><span class="pill blue">Week ' + (week+1) + ' · Day ' + (weekday+1) + '</span></div>' +
+    return service.teaser() + '<div class="page-intro today-heading"><div><h1>Today’s practice</h1><p class="muted">Learn the mechanism. Try it. Keep the evidence.</p></div><span class="pill blue">Week ' + (week+1) + ' · Day ' + (weekday+1) + '</span></div>' +
       (item.completedAt ? '<div class="success"><strong>Field note complete.</strong> You can revisit it anytime. <button class="btn small" data-action="next">Choose next mission</button></div>' : '') +
       '<section class="hero"><div class="eyebrow">' + esc(unit.area) + ' / ' + esc(dayLabels[weekday]) + '</div><h2>' + esc(unit.hook) + '</h2><p>' + esc(unit.title) + '</p><div class="hero-meta"><span>About ' + dayTimes[weekday] + ' min</span><span>Existing resources · manual progress</span>' + ([5,11,17,23].includes(week) && weekday===4 ? '<span>Checkpoint week</span>' : '') + '</div></section>' +
       ((week === 0 && weekday < 2) || (week === 9 && weekday === 1) ? '<div class="callout starter-lab"><strong>Run your first API incident</strong><p>Use your hands-on slot to send real requests, inspect Redis, and prove that a repeated checkout creates one order.</p><a class="btn small" href="guides/checkout-lab.html">Open the lab</a></div>' : '') +
@@ -172,9 +175,19 @@
     const m = momentum(stats);
     return '<section class="card card-body momentum" style="margin-bottom:24px"><div class="momentum-head"><div><span class="eyebrow muted">Practice rank</span><h2>' + esc(m.rank) + ' · ' + m.xp + ' XP</h2><p class="small muted">' + (m.next ? m.toNext + ' XP to ' + esc(m.next) + '. ' : '') + 'Missions 20 · first-try recall 5 · incident packet 40 · decision 50 · mindset rep 30–50. Ranks count practice reps. They are not a job level, and they don’t replace reviewed work.</p></div><span class="pill">' + (m.streak ? '🔥 ' + m.streak + '-day streak' : 'Start a streak today') + '</span></div><div class="track"><i style="width:' + Math.round(m.progress * 100) + '%"></i></div><ul class="badges">' + m.badges.map(([name, how, got]) => '<li class="' + (got ? 'got' : '') + '" title="' + esc(how) + '"><span aria-hidden="true">' + (got ? '★' : '☆') + '</span><strong>' + esc(name) + '</strong><span class="small muted">' + esc(how) + '</span></li>').join('') + '</ul></section>';
   }
+  function renderView(stats) {
+    if (service.isRoute(view)) return service.render(view);
+    if (view === 'rollout') return rollout.render();
+    if (mind.isRoute(view)) return mind.render(view);
+    if (view === 'field' || fieldGuide.isWeek(view)) return fieldGuide.render(view);
+    if (view === 'roadmap') return roadmap(stats);
+    if (view === 'progress') return progress(stats);
+    if (['system','drills','decisions','workplace'].includes(view)) return window.SQOps.render(view);
+    return today();
+  }
   function render() {
     const stats=M.stats(state,D.units);
-    app.innerHTML=header(stats)+(mind.isRoute(view)?mind.render(view):(view==='field'||fieldGuide.isWeek(view))?fieldGuide.render(view):view==='roadmap'?roadmap(stats):view==='progress'?progress(stats):['system','drills','decisions','workplace'].includes(view)?window.SQOps.render(view):today())+
+    app.innerHTML=header(stats)+renderView(stats)+
       '<footer class="footer privacy">Made for useful practice, not busywork. External providers set their own access and pricing. Concepts and linked resource pages reviewed December 2026. Nothing here provisions infrastructure or sends your learning notes to an AI.</footer></main></div></div>';
   }
   function download(name,text,type) {
@@ -184,6 +197,7 @@
   function exportBackup() { download('staffquest-notebook-'+M.localDate()+'.json',JSON.stringify({format:'staffquest-team',version:2,notebook:state,operations:window.SQOps.snapshot(),mindset:mind.snapshot()},null,2),'application/json'); }
   app.addEventListener('click',event=>{
     const target=event.target.closest('button'); if (!target) return;
+    if (view === 'rollout' && rollout.handle(target,render)) return;
     if (mind.handle(target,render,notify)) return;
     if (window.SQOps.handle(target,render,notify)) return;
     if (target.dataset.view) { view=target.dataset.view; location.hash=view; errors=[]; render(); focusMain(); return; }
@@ -212,6 +226,7 @@
     }
   });
   function updateField(event) {
+    if (view === 'rollout' && rollout.input(event.target,render)) return;
     if (fieldGuide.input(event.target)) return;
     if (mind.input(event.target)) return;
     if(window.SQOps.input(event.target)) {
@@ -226,6 +241,7 @@
   }
   app.addEventListener('input',updateField);
   app.addEventListener('change',async event=>{
+    if (view === 'rollout' && rollout.input(event.target,render)) return;
     if (event.target.dataset.field || event.target.dataset.work || event.target.dataset.judgmentField || event.target.dataset.mindField) { updateField(event); return; }
     if (event.target.id!=='import-file'||!event.target.files[0]) return;
     const file=event.target.files[0];

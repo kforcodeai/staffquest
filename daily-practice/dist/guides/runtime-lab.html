@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Checkout runtime lab · StaffQuest</title>
+  <link rel="stylesheet" href="../styles.css">
+</head>
+<body>
+  <header class="guide-top"><a href="../index.html#service-runtime">Keep the service alive</a><a href="index.html">Field manual</a></header>
+  <main class="guide">
+    <h1>Diagnose a Kubernetes startup or readiness failure</h1>
+    <p>Checkout served traffic yesterday. After a configuration change, the service stops accepting requests. Find where the request path breaks, restore service, and explain why the alternate failure looks similar from the caller.</p>
+    <p>Allow 40–60 minutes. Use a dedicated local <a href="https://kind.sigs.k8s.io/docs/user/quick-start/">kind cluster</a>, a supported container runtime, and <code>kubectl</code>. The exercise uses a disposable one-replica service and a synthetic order. Start at the repository root or <a href="../labs/checkout-runtime.yaml" download>download the manifest</a> and adapt the file path.</p>
+    <h2>Establish the baseline</h2>
+    <pre><code>kind create cluster --name staffquest-lab
+kubectl --context kind-staffquest-lab apply -f daily-practice/dist/labs/checkout-runtime.yaml
+kubectl --context kind-staffquest-lab -n staffquest-runtime rollout status deploy/checkout-runtime --timeout=120s
+kubectl --context kind-staffquest-lab -n staffquest-runtime get pods,endpointslices</code></pre>
+    <p>Define <code>k</code> in your shell for the rest of the lab. The context and namespace stay explicit.</p>
+    <pre><code>k() { kubectl --context kind-staffquest-lab -n staffquest-runtime "$@"; }
+k run baseline --image=node:22-alpine --restart=Never --rm -i --command -- \
+  node -e 'fetch("http://checkout-runtime/orders/demo").then(async r =&gt; { console.log(r.status, await r.text()); if (!r.ok) process.exitCode = 1; }).catch(e =&gt; { console.error(e); process.exitCode = 1; });'</code></pre>
+    <p>Save the Pod status, the EndpointSlice’s readiness and the in-cluster HTTP result. A Pod that accepts a direct connection can still be ineligible for Service traffic.</p>
+    <h2>Break one boundary</h2>
+    <p>Ask a partner to pick one variant while you look away, or choose one yourself and write your prediction. Wait for the replacement Pod before sampling. The lab uses <code>Recreate</code> to make the symptom visible with one replica.</p>
+    <details>
+      <summary>Fault controls</summary>
+      <p><strong>Variant A</strong></p>
+      <pre><code>k set env deployment/checkout-runtime FAIL_MODE=exit</code></pre>
+      <p><strong>Variant B</strong></p>
+      <pre><code>k set env deployment/checkout-runtime FAIL_MODE=unready</code></pre>
+    </details>
+    <h2>Investigate</h2>
+    <pre><code>k get pods -l app=checkout-runtime
+k describe pod -l app=checkout-runtime
+k logs -l app=checkout-runtime --tail=30
+k logs -l app=checkout-runtime --previous --tail=30
+k get endpointslices -l kubernetes.io/service-name=checkout-runtime -o yaml</code></pre>
+    <p>Write an impact statement and two hypotheses. Compare process exits, restart count, probe events and endpoint conditions. <code>--previous</code> can return no logs when the container has never restarted. What evidence would distinguish a policy or DNS failure from the two prepared faults? Check the relevant boundary before changing it.</p>
+    <h2>Recover and verify</h2>
+    <p>Choose a scoped configuration reversal or a Deployment rollback. Verify the replica, endpoint and customer operation with your baseline commands. Repeat the client probe under a fresh Pod name if the previous one is still being removed.</p>
+    <details>
+      <summary>Compare with the operator review after recovery</summary>
+      <p>A startup exit leaves a terminated container, logs and an increasing restart count. Repeated failures back off. A readiness failure can leave the process Running and the liveness probe succeeding while the EndpointSlice reports an unready endpoint. A broader liveness budget does not repair readiness.</p>
+      <pre><code>k set env deployment/checkout-runtime FAIL_MODE=healthy
+k rollout status deployment/checkout-runtime --timeout=120s</code></pre>
+      <p>Wait for a ready endpoint and repeat the in-cluster test. Next, change the constraint. What would you do if node pressure evicts a Pod, or if the container is CPU-throttled despite low average usage? Compare cgroup memory events, working set, CPU throttling and placement events with the evidence you already captured.</p>
+    </details>
+    <p>Record the smallest signal that classified the fault, the change you made and the evidence of a full recovery. Then open the <a href="../index.html#service-runtime">runtime decision case</a> for an unfamiliar variant.</p>
+    <p>When finished, remove the lab cluster with <code>kind delete cluster --name staffquest-lab</code>. <a href="https://kubernetes.io/docs/tasks/configure-pod-container/configure-liveness-readiness-startup-probes/">Kubernetes probe reference</a></p>
+  </main>
+</body>
+</html>

@@ -1,0 +1,107 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: staffquest-runtime
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: checkout-runtime
+  namespace: staffquest-runtime
+data:
+  service.cjs: |
+    const http = require('node:http');
+    const mode = process.env.FAIL_MODE;
+    if (mode === 'exit') {
+      console.error('Checkout startup: required lab configuration could not be loaded.');
+      process.exit(1);
+    }
+    const server = http.createServer((request, response) => {
+      if (request.url === '/live' || request.url === '/ready') {
+        const ready = request.url === '/live' || mode !== 'unready';
+        response.writeHead(ready ? 200 : 503, {'content-type': 'text/plain'});
+        response.end(ready ? 'ok\n' : 'dependency initialization pending\n');
+        return;
+      }
+      if (request.url === '/orders/demo') {
+        response.writeHead(200, {'content-type': 'application/json'});
+        response.end(JSON.stringify({order: 'demo', status: 'accepted'}));
+        return;
+      }
+      response.writeHead(404);
+      response.end();
+    });
+    server.listen(8080, '0.0.0.0');
+    process.on('SIGTERM', () => server.close());
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: checkout-runtime
+  namespace: staffquest-runtime
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: checkout-runtime
+  template:
+    metadata:
+      labels:
+        app: checkout-runtime
+    spec:
+      containers:
+        - name: checkout
+          image: node:22-alpine
+          command: ["node", "/lab/service.cjs"]
+          ports:
+            - name: http
+              containerPort: 8080
+          env:
+            - name: FAIL_MODE
+              value: "healthy"
+          resources:
+            requests:
+              cpu: "25m"
+              memory: "32Mi"
+            limits:
+              cpu: "250m"
+              memory: "96Mi"
+          startupProbe:
+            httpGet:
+              path: /live
+              port: http
+            periodSeconds: 2
+            failureThreshold: 15
+          livenessProbe:
+            httpGet:
+              path: /live
+              port: http
+            periodSeconds: 5
+          readinessProbe:
+            httpGet:
+              path: /ready
+              port: http
+            periodSeconds: 2
+          volumeMounts:
+            - name: service
+              mountPath: /lab
+              readOnly: true
+      volumes:
+        - name: service
+          configMap:
+            name: checkout-runtime
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: checkout-runtime
+  namespace: staffquest-runtime
+spec:
+  selector:
+    app: checkout-runtime
+  ports:
+    - name: http
+      port: 80
+      targetPort: http

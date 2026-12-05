@@ -2,9 +2,12 @@
 
 A production engineering apprenticeship for junior engineers. Build, debug, and operate services, then practise explaining the same work in interviews.
 
-**Open the private [StaffQuest daily hub](https://staffquest-daily-practice.highlevel-0017.chatgpt.site).** You can also open [daily-practice/dist/index.html](daily-practice/dist/index.html) directly in a browser. No npm install, backend, API key, build step, Docker, or cloud account is required.
+**Start the [Service journey](https://staffquest-daily-practice.highlevel-0017.chatgpt.site/#service).** You can also open [daily-practice/dist/index.html](daily-practice/dist/index.html) directly in a browser. The notebook runs with plain HTML, CSS and JavaScript.
 
 - 24 weekly topics and 120 guided daily missions, each with a “system behind the symptom” diagram.
+- **[Service journey](daily-practice/dist/index.html#service)** follows one checkout service from its first page through API design, runtime diagnosis, delivery, telemetry, data replay, zone loss, handoff and a mock interview. AI support operations are an elective after the production foundation.
+- **[Growth plan](daily-practice/dist/index.html#coverage)** connects all 12 source sections to lessons and exercises. The **[lab playbook](daily-practice/dist/guides/lab-playbook.html)** offers one investigation plan for each of the 20 laboratory ideas.
+- **[Rollout simulator](daily-practice/dist/index.html#rollout)** lets learners inspect cohort telemetry, traces and schema compatibility, then see the consequences of a rollout decision. The **[Kubernetes runtime lab](daily-practice/dist/guides/runtime-lab.html)** exercises startup exits, readiness and recovery on a local kind cluster.
 - **[Staff Mindset Gym](daily-practice/dist/index.html#mindset)**: 18 reps, one per staff-level skill (first principles, symptoms vs causes, reversibility, trade-offs, ADRs, design review, incident command, migrations, operability…), plus 12 “when should we…?” judgment calls. You commit your call and reasoning before the expert analysis opens. Five formats: choose, sort, review a doc, prioritise, estimate.
 - A daily staff rep on Today, a practice rank with XP, a streak and badges on Progress.
 - Production debugging, platform engineering, Kubernetes, APIs, Redis, databases, delivery, observability, and later distributed systems.
@@ -16,11 +19,11 @@ A production engineering apprenticeship for junior engineers. Build, debug, and 
 - Seven incident packets cover routing, Redis pressure, egress, duplicate effects, rollout drain, pool waits, and stale analytics. First choices and assistance remain in the record.
 - **[Checkout on call](daily-practice/dist/guides/checkout-lab.html)**, a runnable Node API and Redis lab with two fault variants and a correctness check.
 - **[Order worker](daily-practice/dist/guides/order-worker.html)**, a runnable SQLite lab on atomic acceptance, crash recovery, and duplicate effects.
-- **Decision desk** has 12 open-ended cases with expert reviews after submission and changed constraints after 14 days.
+- **Decision desk** has 17 open-ended cases with expert reviews after submission and changed constraints after 14 days.
 - A **[service ownership capstone](daily-practice/dist/guides/ownership.html)** and [checkout interview mock](daily-practice/dist/guides/interview-prep.html#checkout-mock) use the same practical evidence.
 - A sanitized 24-week workplace path with tool-specific tasks, expected evidence, mentor fault variants, and four practical gates. It uses technology-level context only.
 
-The website includes **Staff mindset**, **System map**, **Incident room**, **Decision desk**, and **At work** alongside the daily missions. The hosted link above may show an earlier version until separately deployed. Open the local HTML to use the repository version. New backups include daily notes, staff mindset reps, incident history, decision practice, and workplace evidence. Older backups remain supported. Export before changing browsers or origins.
+Backups include daily notes, staff mindset reps, incident history, decision practice, and workplace evidence. Journey progress comes from saved Decision Desk submissions. Export before changing browsers or origins.
 
 Progress stays on the same browser/origin. Export regularly and import your backup to change devices. External providers may require an account. Checkout on call runs from a terminal with Node.js and Redis. Learners record outside exercise evidence in the notebook.
 

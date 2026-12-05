@@ -2,6 +2,14 @@
 
 Reviewed 5 December 2026. The aim is to build engineers people turn to when a production system fails, an architecture needs improvement, or a difficult technical decision needs a clear owner. Start with the everyday work and build toward broader ownership through repeated practice.
 
+## Service journey
+
+The topic coverage was broad, but daily lessons, exercises, staff reasoning and interview practice had separate entry points. A learner had to assemble the practical sequence and decide what evidence to keep. The [service journey](../daily-practice/dist/index.html#service) now follows a single fictional checkout service for ten chapters. Each chapter starts with a customer situation and prediction, shows the mechanism, points to an exercise, and names a reviewable artifact. Field-guide weeks link back to relevant chapters. Recorded decisions advance journey progress through the existing notebook.
+
+Production engineering comes first. The cloud chapters carry forward the same data path, queue constraints and customer promises into zone loss, spare capacity, restore and handoff. The [growth plan](../daily-practice/dist/index.html#coverage) maps the twelve source sections to the relevant lessons, while the [lab playbook](../daily-practice/dist/guides/lab-playbook.html) translates all twenty laboratory ideas into a concrete change and measurement.
+
+The [rollout simulator](../daily-practice/dist/index.html#rollout) gives learners a five-minute version-level replay and checks evidence review before revealing the result. The [local Kubernetes lab](../daily-practice/dist/guides/runtime-lab.html) uses real process exits, probes, endpoints and a client request. Five new open-ended cases add runtime diagnosis, a customer-facing SLI, zone loss, a timed interview and an elective on operating a support assistant. Reuse the same artifacts for a practical gate, a peer handoff and a mock interview.
+
 ## What changed
 
 | Finding | Improvement | Evidence it produces |

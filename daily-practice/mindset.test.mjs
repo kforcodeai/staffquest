@@ -136,7 +136,7 @@ test('every gym route renders; rank moves and flags work; field weeks and today 
   assert.match(h.app.innerHTML, /Today’s staff rep/);
   assert.match(h.app.innerHTML, /The system behind the symptom/);
   h.route('mindset-not-a-rep');
-  assert.match(h.app.innerHTML, /Build calm under pressure/, 'unknown rep routes are ignored');
+  assert.match(h.app.innerHTML, /Today’s practice/, 'unknown rep routes are ignored');
 });
 
 test('XP, rank and badges reflect committed reps; backups carry the gym and older backups still import', async () => {

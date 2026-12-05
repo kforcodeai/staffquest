@@ -84,7 +84,7 @@ test('next mission skips completed work, wraps and allows revisiting after full 
 });
 test('all mission panels and primary views render without framework or network dependencies',()=>{
   const h=setup();h.boot();
-  assert.match(h.app.innerHTML,/Build calm under pressure/);
+  assert.match(h.app.innerHTML,/Today’s practice/);
   for(let day=0;day<120;day++){
     h.click({day:String(day)});
     for(const step of ['learn','practice','check','log']){h.click({step});assert.ok(h.app.innerHTML.includes('step-panel'));}
@@ -309,7 +309,92 @@ test('field guide search, week routes, failure links and decision handoffs work 
   h.click({judgment: 'submit'});
   assert.match(h.app.innerHTML, /This supports correctness and a real customer pilot/);
   h.route('');
-  assert.match(h.app.innerHTML, /Build calm under pressure/);
+  assert.match(h.app.innerHTML, /Today’s practice/);
   assert.equal(h.sandbox.SQOps.parse(h.sandbox.SQOps.snapshot()).decisions['quarter-plan'].first.plan,
     'Deliver the correctness fix first and reserve support capacity.');
+});
+
+test('service journey maps the full growth plan and records progress through its decision handoff', () => {
+  const h = setup();
+  h.boot();
+  const {chapters, coverage} = h.sandbox.SQ_SERVICE;
+  assert.equal(coverage.length, 12);
+  assert.equal(new Set(chapters.flatMap(chapter => chapter.weeks)).size, 24);
+  assert.equal((source('guides/lab-playbook.html').match(/<th scope="row">/g) ?? []).length, 20);
+  assert.match(h.app.innerHTML, /href="#service-first-page"/);
+  h.route('coverage');
+  assert.match(h.app.innerHTML, /Growth plan coverage/);
+  assert.match(h.app.innerHTML, /Twenty lab briefs/);
+  for (const chapter of chapters) {
+    h.route('service-' + chapter.id);
+    assert.ok(h.app.innerHTML.includes('<h1>' + chapter.title + '</h1>'), chapter.id);
+    assert.match(h.app.innerHTML, /data-view="service" class="active" aria-current="page"/);
+    assert.match(h.app.innerHTML, /Predict what you’ll see/);
+    assert.match(h.app.innerHTML, /Keep the evidence/);
+    assert.ok(h.sandbox.SQDecisionDesk.getCase(chapter.decision), chapter.decision);
+  }
+  const destinations = [
+    ...coverage.flatMap(([, , links]) => links.map(([, href]) => href)),
+    ...chapters.map(chapter => chapter.href)
+  ];
+  for (const href of destinations) {
+    if (href.startsWith('https://')) continue;
+    const [page, hash] = href.split('#');
+    if (page) {
+      const html = source(page);
+      if (hash) assert.ok(html.includes('id="' + hash + '"'), href);
+    } else {
+      h.route('progress');
+      h.route(hash);
+      assert.doesNotMatch(h.app.innerHTML, /data-view="progress" class="active"/, href);
+    }
+  }
+  h.route('service-first-page');
+  h.click({view: 'decisions', openJudgment: 'payday'});
+  assert.match(h.app.innerHTML, /Payday page at 09:02/);
+  assert.doesNotMatch(h.app.innerHTML, /What a reviewer looks for/);
+  h.click({judgment: 'submit'});
+  assert.doesNotMatch(h.app.innerHTML, /What a reviewer looks for/);
+  for (const field of ['diagnosis', 'plan', 'tradeoff', 'verification']) {
+    h.events.input({target: {dataset: {judgmentField: field}, value: 'Compare version cohorts and verify the durable checkout outcome.'}});
+  }
+  h.click({judgment: 'submit'});
+  assert.match(h.app.innerHTML, /What a reviewer looks for/);
+  assert.match(h.app.innerHTML, /href="#service-first-page"/);
+  h.route('service');
+  assert.match(h.app.innerHTML, /1 of 10 decisions recorded/);
+  assert.match(h.app.innerHTML, /Continue · Ship a payment change/);
+});
+
+test('rollout simulator gates review on evidence and reasoning and models incompatible rollback', () => {
+  const h = setup();
+  h.boot();
+  h.route('rollout');
+  const set = (id, value) => h.events.input({target: {id, value, dataset: {}}});
+  const inspect = () => ['0', '1', '2'].forEach(rolloutPane => h.click({rolloutPane}));
+  assert.match(h.app.innerHTML, /Rollout simulator/);
+  assert.doesNotMatch(h.app.innerHTML, /Operator review/);
+  set('rollout-scenario', '2');
+  set('rollout-action', 'rollback');
+  set('rollout-reason', 'I would compare customer outcomes and check the old schema. <script>');
+  h.click({rollout: 'commit'});
+  assert.match(h.app.innerHTML, /Inspect all three evidence sources/);
+  assert.doesNotMatch(h.app.innerHTML, /Operator review/);
+  h.click({rolloutPane: '0'});
+  assert.match(h.app.innerHTML, /0\.39%/);
+  assert.match(h.app.innerHTML, /4\.00%/);
+  inspect();
+  h.click({rollout: 'commit'});
+  assert.match(h.app.innerHTML, /180 bad outcomes/);
+  assert.match(h.app.innerHTML, /6\.0×/);
+  assert.match(h.app.innerHTML, /orders it cannot read/);
+  assert.match(h.app.innerHTML, /&lt;script&gt;/);
+  assert.doesNotMatch(h.app.innerHTML, /<script>/);
+  h.click({rollout: 'reset'});
+  inspect();
+  set('rollout-action', 'flag');
+  set('rollout-reason', 'Keep compatible readers, block affected writes, and reconcile paid orders.');
+  h.click({rollout: 'commit'});
+  assert.match(h.app.innerHTML, /21 bad outcomes/);
+  assert.doesNotMatch(h.app.innerHTML, /orders it cannot read/);
 });
