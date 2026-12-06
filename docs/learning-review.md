@@ -210,3 +210,13 @@ The company, services and incidents are fictional.
 The code and companies are fictional.
 
 **Boundaries.** A review rep trains the reading. It does not replace reviewing real pull requests with a senior engineer who can tell you which comments mattered. Each PR ends with a concrete task to do at work, and each readiness item with a “prove it for real” step for that reason.
+
+## Accounts and saved progress for a small team (6 December 2026)
+
+**Need.** A lead wants to follow the progress of four or five learners, and learners lose progress when browser data is cleared or they switch machines.
+
+**Approach: simplest thing that works.** A dependency-free local server (`daily-practice/server.mjs`) with Node's built-in SQLite. One database file holds three tables: `users`, `sessions` and `progress`. The browser app is unchanged: localStorage stays the working copy, and `dist/sync.js` copies every change to the signed-in person's row. It merges key by key if two browsers both changed progress, keeps working offline, and clears the browser on sign-out. The first visit creates the admin. The admin adds up to five learners (each gets a temporary password) and sees a Team table built from a small summary each browser sends with its saves.
+
+**Deliberately left out.** No email, password-reset links, self-sign-up, roles beyond admin and learner, or hosted database. Forgotten passwords are reset from the command line. The server listens on localhost by default and uses plain HTTP, so it is for a single computer or a trusted network, not the internet. The public Vercel site is unchanged and keeps progress in the browser.
+
+**Checks.** `sync.test.mjs` (9 tests) runs the real server against a temporary database. It covers hashed passwords and sessions, rate limiting, the learner cap, cross-site and DNS-rebinding refusals, path traversal, revision conflicts and merges, offline work, expired sessions, a second person on a shared browser, sign-out, the Team summary and the command line, including `backup`. An end-to-end browser run covered setup, adding a learner, a wrong password, signing in, a graph answer reaching the Team table, a second browser picking up the progress, and sign-out leaving nothing behind.

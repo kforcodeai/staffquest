@@ -31,7 +31,31 @@ XP, a practice rank, a streak, side quests and badges show momentum. They count 
 - **Runnable labs.** [Checkout on call](daily-practice/dist/guides/checkout-lab.html) (Node API + Redis, two injected faults), the [order worker](daily-practice/dist/guides/order-worker.html) (SQLite, crash recovery and duplicate effects) and a [Kubernetes runtime lab](daily-practice/dist/guides/runtime-lab.html) on kind.
 - **Two themes.** *Night shift* (dark, the default: a graphite control room with amber signals) and *Day shift* (light: a warm paper field notebook with rust accents), switchable from the top bar on every page. Type is self-hosted Inter, Space Grotesk and JetBrains Mono (SIL Open Font License, in `dist/fonts/`), so the strict CSP stays intact. Diagrams and charts follow the theme.
 
-Progress lives in your browser. Progress → Export backup saves everything (missions, mindset reps, on-call shifts, pull-request reviews, graph rounds, incidents, decisions and workplace evidence) as one JSON file, and Import restores it on another device. Nothing is sent to a server or an AI.
+On the public site, progress lives in your browser. Progress → Export backup saves everything (missions, mindset reps, on-call shifts, pull-request reviews, graph rounds, incidents, decisions and workplace evidence) as one JSON file, and Import restores it on another device. Nothing is sent to a server or an AI.
+
+## Accounts for a small team
+
+To follow a few learners' progress, run StaffQuest from the repository with its local server. It has no dependencies and keeps everything in one SQLite file:
+
+    node daily-practice/server.mjs
+
+Open http://localhost:8080. The first visit creates the **admin** account (for the lead or mentor). On their account page (their name in the top bar → *Team*), the admin adds up to **five learners**. StaffQuest makes each learner a temporary password to pass on, and they can change it on their own Account page. Everyone signs in with a username and password.
+
+- **Progress is saved to your account.** The app still works from the browser, and every change is copied to the server within a second. Sign in on another browser and you carry on where you left off. If two browsers both changed progress, they are merged rather than overwritten. If the server is unreachable, work stays in the browser and is saved when it's back.
+- **Signing out saves first, then clears the browser**, so a shared computer keeps nothing of yours.
+- **The Team page** shows each person's missions, on-call shifts, PR reviews, graphs, staff reps, job readiness, XP, rank and streak, as of their last save. Learners see only their own account.
+- **Data:** `daily-practice/data/staffquest.db`, with a `users` table (scrypt password hashes, never the passwords), `sessions` (HttpOnly, SameSite=Strict cookies; the database keeps only a hash of each token) and one `progress` row per person. The folder is ignored by git and never deployed.
+
+Admin commands (run while the server is up or down):
+
+    node daily-practice/server.mjs users                    # list accounts
+    node daily-practice/server.mjs reset-password <user>    # print a new temporary password
+    node daily-practice/server.mjs remove-user <user>       # delete an account and its progress
+    node daily-practice/server.mjs backup                   # consistent copy in data/backups/
+
+Settings: `PORT` (8080), `STAFFQUEST_MAX_LEARNERS` (5), `STAFFQUEST_DATA` (the data folder) and `HOST`. The server listens on this computer only. To let a team on the same trusted network use one server, start it with `HOST=0.0.0.0` and share the address. Traffic is plain HTTP, so don't expose it to the internet. Node prints a one-time notice that its built-in SQLite is experimental; the order-worker lab uses it too.
+
+The public Vercel site doesn't change: it has no server, so it keeps progress in the browser.
 
 ## Learning plan
 
@@ -39,13 +63,13 @@ Start with [the strategy](growth-program/strategy.md), the [weekly roadmap](grow
 
 ## Develop
 
-The hub is in [daily-practice/dist](daily-practice/dist): one module per feature (`oncall.js` with `oncall-data.js`, `review.js` with `review-data.js`, `signals.js` with `signals-data.js`, `mindset.js` with `mindset-data.js`, and so on), wired together by `app.js`. `readiness.js` stores nothing: it reads the other modules' records. Theme tokens are in `styles.css`, and `theme.js` applies the saved theme before first paint.
+The hub is in [daily-practice/dist](daily-practice/dist): one module per feature (`oncall.js` with `oncall-data.js`, `review.js` with `review-data.js`, `signals.js` with `signals-data.js`, `mindset.js` with `mindset-data.js`, and so on), wired together by `app.js`. `readiness.js` stores nothing: it reads the other modules' records. `sync.js` copies every `staffquest.*` localStorage key to the signed-in person's row when the page is served by `daily-practice/server.mjs`, which marks the page with `<html data-storage="server">`. Without that mark (the static site, `file://`) it does nothing. Theme tokens are in `styles.css`, and `theme.js` applies the saved theme before first paint.
 
 Run the dependency-free checks (Node.js 22.13+):
 
     node --test daily-practice/*.test.mjs
 
-The checkout test exercises both Redis faults when Redis is installed, and the worker tests use Node's bundled SQLite. `oncall.test.mjs` checks every shift for reachable clues, a safe fix, a tempting trap and an expert path that scores three stars within par. It also covers debrief gating, harm and data-loss scoring, and backup validation. `practice.test.mjs` checks every pull request and graph round for well-formed data, the review and graph flows, backups, readiness links and the Today loop.
+The checkout test exercises both Redis faults when Redis is installed, and the worker tests use Node's bundled SQLite. `oncall.test.mjs` checks every shift for reachable clues, a safe fix, a tempting trap and an expert path that scores three stars within par. It also covers debrief gating, harm and data-loss scoring, and backup validation. `practice.test.mjs` checks every pull request and graph round for well-formed data, the review and graph flows, backups, readiness links and the Today loop. `sync.test.mjs` runs the server against a temporary database. It covers accounts, hashed passwords, sessions, rate limiting, the learner cap, cross-site and DNS-rebinding refusals, merges between browsers, offline work, sign-out and the command line.
 
 To add an on-call shift, append an object to `daily-practice/dist/oncall-data.js`. Give it a page, a brief, clues, commands (with `keys` to match, `out`, optional `when` variants, and `tag`, `sets`, `harm` and `verify`), cause and follow-up questions, and an expert section. The tests will tell you what is missing.
 

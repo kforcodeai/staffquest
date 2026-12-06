@@ -32,8 +32,8 @@
   const views = ['today','oncall','review','signals','mindset','drills','decisions','ready','service','roadmap','progress','field','system','workplace'];
   const navGroups = [['Practice', ['today','oncall','review','signals','mindset','drills','decisions']], ['Your path', ['ready','service','roadmap','progress']], ['Reference', ['field','system','workplace']]];
   const navLabels = {today:'Today',oncall:'On-call sim',review:'Review queue',signals:'Read the graph',mindset:'Staff mindset',drills:'Incident room',decisions:'Decision desk',ready:'Job readiness',service:'Service journey',roadmap:'Roadmap',progress:'Progress',field:'Field guide',system:'System map',workplace:'At work'};
-  const mind = window.SQMindset, oc = window.SQOncall, rv = window.SQReview, sg = window.SQSignals, rd = window.SQReadiness;
-  const validRoute = route => views.includes(route) || route === 'rollout' || service.isRoute(route) || fieldGuide.isWeek(route) || mind.isRoute(route) || oc.isRoute(route) || rv.isRoute(route) || sg.isRoute(route);
+  const mind = window.SQMindset, oc = window.SQOncall, rv = window.SQReview, sg = window.SQSignals, rd = window.SQReadiness, sync = window.SQSync;
+  const validRoute = route => views.includes(route) || route === 'rollout' || service.isRoute(route) || fieldGuide.isWeek(route) || mind.isRoute(route) || oc.isRoute(route) || rv.isRoute(route) || sg.isRoute(route) || sync.isRoute(route);
   const isToday = iso => !!iso && new Date(iso).toDateString() === new Date().toDateString();
   const prefs = {
     get(key) { try { return storage.getItem('staffquest.' + key); } catch { return null; } },
@@ -48,11 +48,13 @@
     const el = document.getElementById('notice'); el.textContent = message; el.classList.add('show');
     clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('show'), 3500);
   }
+  const saveLabel = () => storageFailed || window.SQOps.status().failed ? 'Not saved · export a backup' : sync.active() ? sync.label() : 'Saved on this browser';
+  const savedWhere = () => sync.account() ? 'saved to your StaffQuest account' : 'personal to this browser';
   function persist() {
     if (readBlocked) return false;
     storageFailed = !M.save(storage, state);
     const label = document.querySelector('[data-save-label]');
-    if (label) label.textContent = storageFailed||window.SQOps.status().failed ? 'Not saved · export a backup' : 'Saved on this browser';
+    if (label) label.textContent = saveLabel();
     if (storageFailed && !document.querySelector('.storage-banner')) render();
     return !storageFailed;
   }
@@ -116,8 +118,8 @@
       navGroups.map(([label, keys]) => '<div class="nav-group" aria-hidden="true">' + label + '</div>' + keys.map(navButton).join('')).join('') +
       '</nav>' + rankNote(stats) + '</aside><div class="main-wrap"><header class="topbar"><span class="location">' + esc(D.phases[phase]) + '</span><span class="topbar-right">' +
       (m.streak ? '<span class="chip fire" title="Practice streak">🔥 ' + m.streak + '-day streak</span>' : '') + '<span class="chip xp" title="Practice XP">⚡ ' + m.xp + ' XP · ' + esc(m.rank) + '</span>' +
-      '<button class="theme-toggle" data-action="theme" aria-label="Switch to ' + (dark ? 'light' : 'dark') + ' theme"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true">' + icons[dark ? 'sun' : 'moon'] + '</svg>' + (dark ? 'Day shift' : 'Night shift') + '</button>' +
-      '<span class="status"><span class="save-dot" aria-hidden="true"></span><span data-save-label>' + (storageFailed||window.SQOps.status().failed ? 'Not saved · export a backup' : 'Saved on this browser') + '</span></span></span></header><main id="main" class="content" tabindex="-1">' +
+      sync.chip() + '<button class="theme-toggle" data-action="theme" aria-label="Switch to ' + (dark ? 'light' : 'dark') + ' theme"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true">' + icons[dark ? 'sun' : 'moon'] + '</svg>' + (dark ? 'Day shift' : 'Night shift') + '</button>' +
+      '<span class="status"><span class="save-dot" aria-hidden="true"></span><span data-save-label>' + esc(saveLabel()) + '</span></span></span></header><main id="main" class="content" tabindex="-1">' +
       (storageFailed ? '<div class="warning storage-banner" role="alert">' + esc(loaded.error && readBlocked ? loaded.error : 'Browser storage is unavailable or full. Changes remain in memory. Export a backup before closing this page.') + ' <button class="btn small" data-action="export">Export current notes</button></div>' : '');
   }
   function currentQuestions() { return M.questions(state.cursor, D.units); }
@@ -209,7 +211,7 @@
       '<div><label class="field" for="assistance">What help did you use?</label><select id="assistance" data-field="assistance">'+options(M.HELP,item.assistance,{documentation:'Documentation',solo:'No help',ai:'AI assistance',mentor:'Peer / mentor / solution hints'})+'</select></div>' +
       '<div><label class="field" for="minutes">Actual minutes</label><input id="minutes" type="number" min="0" max="1440" step="1" data-field="minutes" value="'+item.minutes+'"></div></div>' +
       '<label class="checkbox"><input type="checkbox" data-field="learned" '+(item.learned?'checked':'')+'> I reviewed the lesson and tried to explain it.</label><label class="checkbox"><input type="checkbox" data-field="practiced" '+(item.practiced?'checked':'')+'> I attempted the task in the practice mode recorded above.</label>' +
-      '<p class="small muted">You do not need perfect quiz answers to finish. Record mistakes and return to them. Saved progress is personal to this browser; export a backup for another device.</p><div class="actions"><button class="btn" data-action="save">Save draft</button><button class="btn primary" data-action="finish">'+(item.completedAt?'Update completed note':'Finish this mission')+'</button></div>';
+      '<p class="small muted">You do not need perfect quiz answers to finish. Record mistakes and return to them. Saved progress is '+savedWhere()+'; export a backup for another device.</p><div class="actions"><button class="btn" data-action="save">Save draft</button><button class="btn primary" data-action="finish">'+(item.completedAt?'Update completed note':'Finish this mission')+'</button></div>';
   }
   function lessonDiagram() {
     const lesson = (window.SQ_FIELD || [])[Math.floor(state.cursor / 5)];
@@ -232,7 +234,7 @@
     const records=Object.entries(state.entries).filter(([,e])=>e.notes.trim() || e.completedAt).sort((a,b)=>String(b[1].updatedAt||'').localeCompare(String(a[1].updatedAt||'')));
     return '<div class="page-intro"><div><div class="eyebrow muted">Your evidence, over time</div><h1>Small reps. Better judgment.</h1><p class="muted">A record of what you tried, what you learned, and what still needs work.</p></div><button class="btn primary" data-view="today">Continue learning</button></div><div class="stats">'+
       [[stats.done,'Missions complete'],[(stats.minutes/60).toFixed(1)+'h','Time you recorded'],[stats.handsOn,'Hands-on attempts'],[stats.questions?Math.round(stats.firstCorrect/stats.questions*100)+'%':'—','First-answer recall']].map(([n,label])=>'<div class="card stat"><strong>'+n+'</strong><span>'+label+'</span></div>').join('')+'</div>' +
-      '<section class="card card-body" style="margin-bottom:24px"><h2>Keep your notebook yours.</h2><p class="muted">Daily notes, staff mindset reps, on-call shifts, code reviews, graph reads, incident debriefs, decision practice, and workplace evidence stay in this browser and are included in your backup. Clearing browser data removes them. Export regularly; import a backup to move to another browser or device.</p><div class="backup"><button class="btn primary" data-action="export">Export backup</button><button class="btn" data-action="import">Import backup</button><button class="btn" data-action="journal">Download learning journal</button><input class="hidden" id="import-file" type="file" accept=".json,application/json"></div><p class="small muted" style="margin:14px 0 0">Recall uses the first answer in each mission; retries keep their history. Repeated concepts are practice, not an unseen exam. Notes and hands-on work are self-reported.</p></section>' +
+      '<section class="card card-body" style="margin-bottom:24px"><h2>Keep your notebook yours.</h2><p class="muted">Daily notes, staff mindset reps, on-call shifts, code reviews, graph reads, incident debriefs, decision practice, and workplace evidence '+(sync.account()?'are saved to your StaffQuest account on this server and are included in your backup. Sign in on any browser that opens this server to carry on.':'stay in this browser and are included in your backup. Clearing browser data removes them. Export regularly; import a backup to move to another browser or device.')+'</p><div class="backup"><button class="btn primary" data-action="export">Export backup</button><button class="btn" data-action="import">Import backup</button><button class="btn" data-action="journal">Download learning journal</button><input class="hidden" id="import-file" type="file" accept=".json,application/json"></div><p class="small muted" style="margin:14px 0 0">Recall uses the first answer in each mission; retries keep their history. Repeated concepts are practice, not an unseen exam. Notes and hands-on work are self-reported.</p></section>' +
       momentumCard(stats) + '<a class="card ready-link" href="#ready"><span class="quest-icon">' + icon('ready') + '</span><span><strong>Job readiness · ' + rd.summary().practised + ' of ' + rd.summary().total + ' responsibilities practised</strong><span class="small muted">See what you could own on a real team, and how to prove it.</span></span><span class="go">Open →</span></a>' + oc.summary() + rv.summary() + sg.summary() + mind.summary() + window.SQOps.summary()+'<h2>Your field notes</h2>' + (records.length ? records.map(([key,item])=>{
         const day=Number(key.slice(1)),unit=D.units[Math.floor(day/5)];
         return '<article class="card journal"><div class="journal-meta"><span>Week '+(Math.floor(day/5)+1)+' · Day '+(day%5+1)+'</span><span>·</span><span>'+esc(dayLabels[day%5])+'</span><span>·</span><span>'+esc(item.mode)+'</span>'+(item.completedAt?'<span class="pill green">Complete</span>':'<span class="pill">Draft</span>')+'</div><h3>'+esc(unit.title)+'</h3><p>'+esc(item.notes || 'No learning note yet.')+'</p>'+(item.prediction?'<p class="small muted"><strong>Prediction:</strong> '+esc(item.prediction)+'</p>':'')+(item.resource?'<p class="small muted"><strong>Evidence / resource:</strong> '+esc(item.resource)+'</p>':'')+'<div class="actions"><span class="small muted">'+item.minutes+' min · '+esc(item.assistance)+'</span><button class="btn small" data-day="'+day+'">Revisit mission</button></div></article>';
@@ -243,6 +245,7 @@
     return '<section class="card card-body momentum" style="margin-bottom:24px"><div class="momentum-head"><div><span class="eyebrow muted">Practice rank</span><h2>' + esc(m.rank) + ' · ' + m.xp + ' XP</h2><p class="small muted">' + (m.next ? m.toNext + ' XP to ' + esc(m.next) + '. ' : '') + 'Missions 20 · first-try recall 5 · incident packet 40 · decision 50 · mindset rep 30–50 · on-call shift 40–120 · PR review 30–80 · graph read 10–25. Ranks count practice reps. They are not a job level, and they don’t replace reviewed work.</p></div><span class="pill">' + (m.streak ? '🔥 ' + m.streak + '-day streak' : 'Start a streak today') + '</span></div><div class="track"><i style="width:' + Math.round(m.progress * 100) + '%"></i></div><ul class="badges">' + m.badges.map(([name, how, got]) => '<li class="' + (got ? 'got' : '') + '" title="' + esc(how) + '"><span aria-hidden="true">' + (got ? '★' : '☆') + '</span><strong>' + esc(name) + '</strong><span class="small muted">' + esc(how) + '</span></li>').join('') + '</ul></section>';
   }
   function renderView(stats) {
+    if (sync.isRoute(view)) return sync.render();
     if (service.isRoute(view)) return service.render(view);
     if (view === 'rollout') return rollout.render();
     if (mind.isRoute(view)) return mind.render(view);
@@ -257,6 +260,7 @@
     return today();
   }
   function render() {
+    if (sync.locked()) { app.innerHTML=sync.render(); return; } // signed out: only the sign-in page
     const stats=M.stats(state,D.units);
     app.innerHTML=header(stats)+renderView(stats)+
       '<footer class="footer privacy">Made for useful practice, not busywork. External providers set their own access and pricing. Concepts and linked resource pages reviewed December 2026. Nothing here provisions infrastructure or sends your learning notes to an AI.</footer></main></div></div>';
@@ -270,6 +274,7 @@
   app.addEventListener('click',event=>{
     const target=event.target.closest('button'); if (!target) return;
     if (view === 'rollout' && rollout.handle(target,render)) return;
+    if (sync.handle(target,render,notify)) return;
     if (oc.handle(target,render,notify)) return;
     if (rv.handle(target,render,notify)) return;
     if (sg.handle(target,render,notify)) return;
@@ -311,7 +316,7 @@
     if (mind.input(event.target)) return;
     if(window.SQOps.input(event.target)) {
       const label = document.querySelector('[data-save-label]');
-      if (label) label.textContent = storageFailed || window.SQOps.status().failed ? 'Not saved · export a backup' : 'Saved on this browser';
+      if (label) label.textContent = saveLabel();
       return;
     }
     const field=event.target.dataset.field; if (!field) return;
@@ -353,5 +358,13 @@
     if (event.newValue===null) {readBlocked=true;storageFailed=true;render();notify('Notebook storage was cleared elsewhere. Export this tab before replacing it.');return;}
     try {state=M.parse(event.newValue);render();notify('Notebook updated from another tab.');} catch {notify('Another tab saved an unreadable notebook. This tab keeps its current notes.');}
   });
-  render(); if (!readBlocked) persist();
+  sync.connect({render, notify, status: () => { const label = document.querySelector('[data-save-label]'); if (label) label.textContent = saveLabel(); },
+    hasProgress: () => Object.keys(state.entries).length > 0 || window.SQOps.hasRecords() || mind.hasRecords() || oc.hasRecords() || rv.hasRecords() || sg.hasRecords(),
+    // A few numbers saved with each person's progress, for the admin's team page.
+    summary: () => {
+      const stats = M.stats(state, D.units), m = momentum(stats), o = oc.stats(), r = rv.stats(), g = sg.stats(), k = rd.summary();
+      return {xp: m.xp, rank: m.rank, streak: m.streak, missions: [stats.done, M.TOTAL], oncall: [o.done, o.total], review: [r.done, r.total], signals: [g.done, g.total], mindset: [mind.stats().reps, mind.items.length], ready: [k.practised, k.total]};
+    }});
+  function start() { render(); if (!readBlocked && !sync.locked()) persist(); }
+  if (sync.active()) sync.ready.then(start); else start(); // with accounts, first learn who is signed in
 })();
