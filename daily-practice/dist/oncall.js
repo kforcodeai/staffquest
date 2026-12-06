@@ -208,7 +208,7 @@
   function outputFor(shift, e) {
     if (e.id === 'help') {
       if (e.v === 'whoami') return {out: 'you · primary on-call · ' + shift.service};
-      if (e.v === 'date') return {out: 'Fri 05 Dec 2026 ' + clockLabel(shift, e.at) + ' UTC'};
+      if (e.v === 'date') return {out: (shift.day || 'Sat 05 Dec 2026') + ' ' + clockLabel(shift, e.at) + ' UTC'};
       if (e.v === 'history') return {out: 'Your commands are listed on the timeline after the debrief. Use ↑ / ↓ in the prompt to recall them.'};
       const reads = shift.commands.filter(c => ['signal', 'noise'].includes(c.tag) || (c.verify && c.tag !== 'risky'));
       const acts = shift.commands.filter(c => !reads.includes(c));

@@ -7,6 +7,7 @@
     {
       id: 'friday-deploy',
       title: 'Friday deploy, Friday page',
+      day: 'Fri 04 Dec 2026',
       level: 'Starter', sev: 'SEV-2', weeks: [5, 16, 17], par: 10,
       service: 'checkout-api · NestJS on GKE',
       skills: ['kubectl triage', 'Rollback before diagnosis', 'Config is part of the release'],
@@ -67,8 +68,8 @@ Containers:
     Last State:     Terminated
       Reason:       Error
       Exit Code:    1
-      Started:      Fri, 05 Dec 2026 17:41:02 +0000
-      Finished:     Fri, 05 Dec 2026 17:41:04 +0000
+      Started:      Fri, 04 Dec 2026 17:41:02 +0000
+      Finished:     Fri, 04 Dec 2026 17:41:04 +0000
     Ready:          False
     Restart Count:  6
     Limits:         cpu: 1, memory: 512Mi
@@ -209,12 +210,12 @@ Containers:
   runtime:
     Image:          us-docker.pkg.dev/acme-prod/apps/agent-runtime:3.2.0
     State:          Running
-      Started:      Fri, 05 Dec 2026 09:14:51 +0000
+      Started:      Sat, 05 Dec 2026 09:14:51 +0000
     Last State:     Terminated
       Reason:       OOMKilled
       Exit Code:    137
-      Started:      Fri, 05 Dec 2026 08:33:07 +0000
-      Finished:     Fri, 05 Dec 2026 09:14:49 +0000
+      Started:      Sat, 05 Dec 2026 08:33:07 +0000
+      Finished:     Sat, 05 Dec 2026 09:14:49 +0000
     Restart Count:  27
     Limits:
       memory:  1Gi
@@ -1068,6 +1069,784 @@ HINT:  Check free disk space.`,
         trap: 'Deleting old rows or running VACUUM FULL generates more WAL and needs free space, so both bring the outage closer. CHECKPOINT can’t recycle WAL a slot still needs. Dropping the slot works instantly, but it is another team’s irreversible decision: they lose their position and must re-snapshot.',
         staff: 'Under time pressure, take the step that is reversible for customers first (more disk), then make the one-way decision with its owner. Name the cost: Cloud SQL storage can’t shrink, so the extra 500 GB stays on the bill until you migrate.',
         interview: 'This shows depth on WAL, replication slots and CDC, plus judgment about one-way doors, owners and cost. It is a strong behavioral story for “a decision you made with incomplete information under time pressure.”'
+      }
+    },
+    {
+      id: 'cert-expiry',
+      title: 'All green, nothing arriving',
+      level: 'Core', sev: 'SEV-2', weeks: [2, 17, 18], par: 14,
+      service: 'partner-webhooks · NestJS behind ingress-nginx on GKE, cert-manager',
+      skills: ['openssl s_client and SNI', 'cert-manager: Certificate to Challenge', 'Probes that skip the edge'],
+      impact: {perMinute: 226, unit: 'partner webhooks rejected'},
+      page: {at: '07:52', title: 'partner-webhooks: inbound events −94% vs same hour last week', body: 'Error rate 0%, every pod Ready, uptime check green. Two partners have emailed support about “TLS handshake failure” when calling hooks.acme.example.'},
+      brief: ['partner-webhooks receives payment and shipping callbacks from 6 partners at https://hooks.acme.example (~240 events/min at this hour).', 'TLS terminates at ingress-nginx, shared by every public host. cert-manager gets the certificate from Let’s Encrypt through a DNS-01 ClusterIssuer on Cloud DNS.', 'The DNS-01 solver authenticates as dns01-solver@acme-prod.iam.gserviceaccount.com with a JSON key stored in a Secret.', 'Partners retry failed webhooks with backoff: most for 72 hours, one for 24.'],
+      path: ['Partner', 'Load balancer', 'ingress-nginx', 'partner-webhooks'],
+      clues: [
+        {id: 'silent', text: 'Inbound volume fell off a cliff at 05:13 while the error rate stayed at 0%: the failing requests never reach the app.'},
+        {id: 'expired', text: 'The edge serves a Let’s Encrypt certificate that expired at 05:12:44 UTC today.'},
+        {id: 'probes', text: 'The uptime check and the pod probes call :8080 over plain HTTP. Nothing that watches this service goes through TLS at the edge.'},
+        {id: 'stuck', text: 'cert-manager is stuck mid-renewal: the Certificate is not Ready and its Order and Challenge sit in pending.'},
+        {id: 'creds', text: 'The DNS-01 Challenge cannot publish its TXT record: Google rejects the solver’s key with invalid_grant.'},
+        {id: 'disabled', text: 'The solver’s only key was disabled on 3 Nov by a key-hygiene job, two days before the renewal window opened.'}
+      ],
+      starter: ['dash partner-webhooks', 'curl -v https://hooks.acme.example/healthz', 'kubectl get pods -n partners'],
+      commands: [
+        {id: 'dash', keys: ['dash'], cmd: 'dash partner-webhooks', desc: 'Team dashboard', t: 1, tag: 'signal', clue: 'silent',
+          out: `partner-webhooks · last 6h
+inbound events/min  ▂▂▂▃▃▁▁▁▁▁▁▁▁▁   14 since 05:13  (same hour last week: 240)
+5xx rate            ▁▁▁▁▁▁▁▁▁▁▁▁▁▁   0.0%
+p99 latency         ▂▂▂▂▂▂▂▂▂▂▂▂▂▂   38ms
+ready pods          ██████████████   3 / 3
+uptime check        ██████████████   100%`,
+          when: {mitigated: `partner-webhooks · last 6h                     new certificate ▼
+inbound events/min  ▂▂▂▃▃▁▁▁▁▁▁▁▃█   1,910  (partners replaying their retries)
+5xx rate            ▁▁▁▁▁▁▁▁▁▁▁▁▂▁   0.1%
+p99 latency         ▂▂▂▂▂▂▂▂▂▂▂▂▅▃   92ms
+ready pods          ██████████████   3 / 3`}, verify: true,
+          note: 'The 14 events/min that still arrive come from one partner whose HTTP client skips certificate verification. That is their security bug, not a health signal.'},
+        {id: 'curl', keys: ['curl', 'hooks'], cmd: 'curl -v https://hooks.acme.example/healthz', desc: 'Call the public endpoint the way partners do', t: 1, tag: 'signal', clue: 'expired',
+          out: `*   Trying 198.51.100.24:443...
+* Connected to hooks.acme.example (198.51.100.24) port 443
+* ALPN: curl offers h2,http/1.1
+* TLSv1.3 (OUT), TLS handshake, Client hello (1):
+* TLSv1.3 (IN), TLS handshake, Server hello (2):
+* TLSv1.3 (IN), TLS handshake, Certificate (11):
+* TLSv1.3 (OUT), TLS alert, certificate expired (557):
+* SSL certificate problem: certificate has expired
+curl: (60) SSL certificate problem: certificate has expired
+More details here: https://curl.se/docs/sslcerts.html`,
+          when: {mitigated: `*   Trying 198.51.100.24:443...
+* Connected to hooks.acme.example (198.51.100.24) port 443
+* SSL connection using TLSv1.3 / TLS_AES_256_GCM_SHA384
+* Server certificate:
+*  subject: CN=hooks.acme.example
+*  expire date: Mar  5 07:01:11 2027 GMT
+*  issuer: C=US; O=Let's Encrypt; CN=R11
+*  SSL certificate verify ok.
+> GET /healthz HTTP/2
+< HTTP/2 200
+{"status":"ok"}`,
+          selfsigned: `*   Trying 198.51.100.24:443...
+* Connected to hooks.acme.example (198.51.100.24) port 443
+* TLSv1.3 (IN), TLS handshake, Certificate (11):
+* SSL certificate problem: self-signed certificate
+curl: (60) SSL certificate problem: self-signed certificate`,
+          fakecert: `*   Trying 198.51.100.24:443...
+* Connected to hooks.acme.example (198.51.100.24) port 443
+* TLSv1.3 (IN), TLS handshake, Certificate (11):
+* SSL certificate problem: self-signed certificate
+curl: (60) SSL certificate problem: self-signed certificate`}, verify: true,
+          note: 'It fails inside the TLS handshake, before any HTTP request exists. That is why the app logs nothing and the 5xx rate is 0%.'},
+        {id: 'openssl', keys: ['openssl', 's_client', 'servername'], cmd: 'openssl s_client -connect hooks.acme.example:443 -servername hooks.acme.example </dev/null', desc: 'Inspect the certificate the edge serves for this host', t: 1, tag: 'signal', clue: 'expired',
+          out: `CONNECTED(00000003)
+depth=0 CN = hooks.acme.example
+verify error:num=10:certificate has expired
+notAfter=Dec  5 05:12:44 2026 GMT
+---
+Certificate chain
+ 0 s:CN = hooks.acme.example
+   i:C = US, O = Let's Encrypt, CN = R11
+   v:NotBefore: Sep  6 05:12:45 2026 GMT; NotAfter: Dec  5 05:12:44 2026 GMT
+ 1 s:C = US, O = Let's Encrypt, CN = R11
+   i:C = US, O = Internet Security Research Group, CN = ISRG Root X1
+---
+Verify return code: 10 (certificate has expired)`,
+          when: {mitigated: `CONNECTED(00000003)
+depth=2 C = US, O = Internet Security Research Group, CN = ISRG Root X1
+depth=1 C = US, O = Let's Encrypt, CN = R11
+depth=0 CN = hooks.acme.example
+---
+Certificate chain
+ 0 s:CN = hooks.acme.example
+   i:C = US, O = Let's Encrypt, CN = R11
+   v:NotBefore: Dec  5 07:01:12 2026 GMT; NotAfter: Mar  5 07:01:11 2027 GMT
+ 1 s:C = US, O = Let's Encrypt, CN = R11
+   i:C = US, O = Internet Security Research Group, CN = ISRG Root X1
+---
+Verify return code: 0 (ok)`,
+          selfsigned: `CONNECTED(00000003)
+depth=0 CN = hooks.acme.example
+verify error:num=18:self-signed certificate
+---
+Certificate chain
+ 0 s:CN = hooks.acme.example
+   i:CN = hooks.acme.example
+   v:NotBefore: Dec  5 08:03:40 2026 GMT; NotAfter: Mar  5 08:03:40 2027 GMT
+---
+Verify return code: 18 (self-signed certificate)`,
+          fakecert: `CONNECTED(00000003)
+depth=0 O = Acme Co, CN = Kubernetes Ingress Controller Fake Certificate
+verify error:num=18:self-signed certificate
+---
+Certificate chain
+ 0 s:O = Acme Co, CN = Kubernetes Ingress Controller Fake Certificate
+   i:O = Acme Co, CN = Kubernetes Ingress Controller Fake Certificate
+---
+Verify return code: 18 (self-signed certificate)`}, verify: true,
+          note: '-servername sends SNI, the hostname the client asks for. ingress-nginx uses it to pick the certificate, exactly as partners’ clients do.'},
+        {id: 'nosni', keys: ['openssl', 's_client'], cmd: 'openssl s_client -connect hooks.acme.example:443 </dev/null', desc: 'Inspect the edge certificate without SNI', t: 1, tag: 'noise',
+          out: `CONNECTED(00000003)
+depth=0 O = Acme Co, CN = Kubernetes Ingress Controller Fake Certificate
+verify error:num=18:self-signed certificate
+---
+Certificate chain
+ 0 s:O = Acme Co, CN = Kubernetes Ingress Controller Fake Certificate
+   i:O = Acme Co, CN = Kubernetes Ingress Controller Fake Certificate
+---
+Verify return code: 18 (self-signed certificate)`,
+          note: 'Without -servername there is no SNI, so ingress-nginx cannot tell which host you mean and serves its default “fake” certificate (Acme Co is its placeholder, not you). This is not the bug. Always pass -servername to see what clients see.'},
+        {id: 'pods', keys: ['kubectl', 'get', 'pod'], cmd: 'kubectl get pods -n partners', desc: 'List pods', t: 1, tag: 'noise',
+          out: `NAME                                READY   STATUS    RESTARTS   AGE
+partner-webhooks-7b9c6d5f8-k2x4q    1/1     Running   0          6d
+partner-webhooks-7b9c6d5f8-q8wn3    1/1     Running   0          6d
+partner-webhooks-7b9c6d5f8-z5r7m    1/1     Running   0          6d`,
+          note: 'Ready means the readiness probe (GET :8080/ready, plain HTTP) passes. TLS ends at ingress-nginx, before the pod, so the pods can be perfect while every partner fails.'},
+        {id: 'uptime', keys: ['gcloud', 'uptime'], cmd: 'gcloud monitoring uptime list-configs --filter="displayName:partner-webhooks"', desc: 'What does the uptime check actually call?', t: 1, tag: 'signal', clue: 'probes',
+          out: `displayName: partner-webhooks /healthz
+httpCheck:
+  path: /healthz
+  port: 8080
+  requestMethod: GET
+  useSsl: false
+monitoredResource:
+  type: servicedirectory_service
+  labels: {namespace_name: gke-prod, service_name: partner-webhooks}
+period: 60s`,
+          note: 'A private uptime check against the Service, over HTTP. It proves the app answers. It cannot see the certificate partners get, because it never passes through the edge.'},
+        {id: 'certs', keys: ['kubectl', 'get'], re: 'certificate|challenge|\\border', cmd: 'kubectl get certificate,certificaterequest,order,challenge -n partners', desc: 'cert-manager resources for this namespace', t: 1, tag: 'signal', clue: 'stuck',
+          out: `NAME                                               READY   SECRET                 AGE
+certificate.cert-manager.io/partner-webhooks-tls   False   partner-webhooks-tls   2y
+
+NAME                                                            APPROVED   DENIED   READY   ISSUER        AGE
+certificaterequest.cert-manager.io/partner-webhooks-tls-4nq7x   True                False   letsencrypt   2d
+
+NAME                                                               STATE     AGE
+order.acme.cert-manager.io/partner-webhooks-tls-4nq7x-2917440185   pending   2d
+
+NAME                                                                                STATE     DOMAIN               AGE
+challenge.acme.cert-manager.io/partner-webhooks-tls-4nq7x-2917440185-1458021393   pending   hooks.acme.example   2d`,
+          when: {mitigated: `NAME                                               READY   SECRET                 AGE
+certificate.cert-manager.io/partner-webhooks-tls   True    partner-webhooks-tls   2y
+
+NAME                                                            APPROVED   DENIED   READY   ISSUER        AGE
+certificaterequest.cert-manager.io/partner-webhooks-tls-4nq7x   True                True    letsencrypt   2d
+
+NAME                                                               STATE   AGE
+order.acme.cert-manager.io/partner-webhooks-tls-4nq7x-2917440185   valid   2d`,
+          selfsigned: `NAME                                               READY   SECRET                 AGE
+certificate.cert-manager.io/partner-webhooks-tls   True    partner-webhooks-tls   2y
+
+NAME                                                            APPROVED   DENIED   READY   ISSUER       AGE
+certificaterequest.cert-manager.io/partner-webhooks-tls-9w2rb   True                True    selfsigned   40s`,
+          fakecert: `NAME                                               READY   SECRET                 AGE
+certificate.cert-manager.io/partner-webhooks-tls   False   partner-webhooks-tls   2y
+
+NAME                                                            APPROVED   DENIED   READY   ISSUER        AGE
+certificaterequest.cert-manager.io/partner-webhooks-tls-h7c4m   True                False   letsencrypt   50s
+
+NAME                                                                                STATE     DOMAIN               AGE
+challenge.acme.cert-manager.io/partner-webhooks-tls-h7c4m-1170583342-3348120057   pending   hooks.acme.example   48s`},
+          note: 'ACME issuance is a chain: Certificate → CertificateRequest → Order → Challenge. Follow it to the first link that is stuck, and describe that one.'},
+        {id: 'describe-cert', keys: ['kubectl', 'describe', 'certificate'], cmd: 'kubectl describe certificate partner-webhooks-tls -n partners', desc: 'Certificate conditions, dates and events', t: 2, tag: 'signal', clue: 'stuck',
+          out: `Name:         partner-webhooks-tls
+Namespace:    partners
+Spec:
+  Common Name:  hooks.acme.example
+  Issuer Ref:   ClusterIssuer/letsencrypt
+  Secret Name:  partner-webhooks-tls
+Status:
+  Conditions:
+    Type:     Ready
+    Status:   False
+    Reason:   Expired
+    Message:  Certificate expired on 2026-12-05 05:12:44 UTC
+    Type:     Issuing
+    Status:   True
+    Reason:   Renewing
+    Message:  Renewing certificate as renewal was scheduled at 2026-11-05 05:12:44 +0000 UTC
+  Failed Issuance Attempts:  4
+  Not After:                 2026-12-05T05:12:44Z
+  Renewal Time:              2026-11-05T05:12:44Z
+Events:
+  Type     Reason     Age   From                                       Message
+  Normal   Issuing    30d   cert-manager-certificates-trigger          Renewing certificate as renewal was scheduled at 2026-11-05 05:12:44 +0000 UTC
+  Warning  Failed     2d    cert-manager-certificates-issuing          The certificate request has failed to complete and will be retried: order is in "expired" state
+  Normal   Requested  2d    cert-manager-certificates-request-manager  Created new CertificateRequest resource "partner-webhooks-tls-4nq7x"`,
+          when: {mitigated: `Name:         partner-webhooks-tls
+Namespace:    partners
+Status:
+  Conditions:
+    Type:     Ready
+    Status:   True
+    Reason:   Ready
+    Message:  Certificate is up to date and has not expired
+  Not After:     2027-03-05T07:01:11Z
+  Not Before:    2026-12-05T07:01:12Z
+  Renewal Time:  2027-02-03T07:01:11Z
+Events:
+  Normal   Issuing   3m   cert-manager-certificates-issuing   The certificate has been successfully issued`,
+          selfsigned: `Name:         partner-webhooks-tls
+Namespace:    partners
+Spec:
+  Issuer Ref:   ClusterIssuer/selfsigned
+Status:
+  Conditions:
+    Type:     Ready
+    Status:   True
+    Reason:   Ready
+    Message:  Certificate is up to date and has not expired
+Events:
+  Normal   Issuing   1m   cert-manager-certificates-trigger   Issuing certificate as Secret was previously issued by "ClusterIssuer.cert-manager.io/letsencrypt"
+  Normal   Issuing   1m   cert-manager-certificates-issuing   The certificate has been successfully issued`,
+          fakecert: `Name:         partner-webhooks-tls
+Namespace:    partners
+Status:
+  Conditions:
+    Type:     Ready
+    Status:   False
+    Reason:   DoesNotExist
+    Message:  Issuing certificate as Secret does not exist
+Events:
+  Normal   Issuing    1m   cert-manager-certificates-trigger          Issuing certificate as Secret does not exist
+  Normal   Requested  1m   cert-manager-certificates-request-manager  Created new CertificateRequest resource "partner-webhooks-tls-h7c4m"`},
+          note: 'Renewal started 30 days ago and has failed ever since. Ready stayed True the whole time, because Ready only means “the certificate in the Secret is valid right now”. It turned False at 05:12, when partners were already failing. Let’s Encrypt stopped sending expiry emails in 2025, so no warning came from outside either.'},
+        {id: 'challenge', keys: ['kubectl', 'describe', 'challenge'], cmd: 'kubectl describe challenge -n partners', desc: 'Why is the ACME challenge stuck?', t: 2, tag: 'signal', clue: 'creds',
+          out: `Name:         partner-webhooks-tls-4nq7x-2917440185-1458021393
+Namespace:    partners
+Spec:
+  Dns Name:  hooks.acme.example
+  Solver:
+    dns01:
+      Cloud DNS:
+        Project:  acme-dns
+        Service Account Secret Ref:
+          Key:   key.json
+          Name:  clouddns-dns01-solver-svc-acct
+  Type:      DNS-01
+Status:
+  Presented:   false
+  Processing:  true
+  Reason:      oauth2: cannot fetch token: 400 Bad Request
+               Response: {"error":"invalid_grant","error_description":"Invalid JWT Signature."}
+  State:       pending
+Events:
+  Type     Reason        Age                 From                     Message
+  Warning  PresentError  2m (x388 over 2d)   cert-manager-challenges  Error presenting challenge: oauth2: cannot fetch token: 400 Bad Request`,
+          when: {mitigated: `No resources found in partners namespace.`},
+          note: '“invalid_grant: Invalid JWT Signature” is Google’s answer when the key that signed the token request is disabled or deleted. Without a token the solver cannot create the _acme-challenge TXT record, so Let’s Encrypt has nothing to validate.'},
+        {id: 'cm-logs', keys: ['kubectl', 'logs', 'cert-manager'], cmd: 'kubectl logs deploy/cert-manager -n cert-manager --tail=2', desc: 'cert-manager controller logs', t: 1, tag: 'signal', clue: 'creds',
+          out: `E1205 07:49:31.402117       1 sync.go:190] "error presenting challenge" err="oauth2: cannot fetch token: 400 Bad Request\\nResponse: {\\"error\\":\\"invalid_grant\\",\\"error_description\\":\\"Invalid JWT Signature.\\"}" logger="cert-manager.challenges" resource_namespace="partners" resource_name="partner-webhooks-tls-4nq7x-2917440185-1458021393" type="DNS-01"
+E1205 07:49:31.402388       1 controller.go:157] "re-queuing item due to error processing" err="oauth2: cannot fetch token: 400 Bad Request ..." logger="cert-manager.challenges" key="partners/partner-webhooks-tls-4nq7x-2917440185-1458021393"`,
+          when: {mitigated: `I1205 08:00:58.118020       1 dns.go:90] "presenting DNS01 challenge for domain" logger="cert-manager.challenges.Present" dnsName="hooks.acme.example" type="DNS-01"
+I1205 08:01:41.552907       1 acme.go:236] "certificate issued" logger="cert-manager.certificaterequests-issuer-acme.sign" resource_name="partner-webhooks-tls-4nq7x"`}},
+        {id: 'secret', keys: ['kubectl', 'get', 'secret'], cmd: "kubectl get secret partner-webhooks-tls -n partners -o jsonpath='{.data.tls\\.crt}' | base64 -d | openssl x509 -noout -dates", desc: 'Dates of the certificate stored in the Secret', t: 1, tag: 'signal', clue: 'expired',
+          out: `notBefore=Sep  6 05:12:45 2026 GMT
+notAfter=Dec  5 05:12:44 2026 GMT`,
+          when: {mitigated: `notBefore=Dec  5 07:01:12 2026 GMT
+notAfter=Mar  5 07:01:11 2027 GMT`,
+          selfsigned: `notBefore=Dec  5 08:03:40 2026 GMT
+notAfter=Mar  5 08:03:40 2027 GMT`,
+          fakecert: `Error from server (NotFound): secrets "partner-webhooks-tls" not found`},
+          note: 'The Secret and the edge agree: ingress-nginx is serving exactly what cert-manager last stored. The problem is upstream of the ingress, in renewal.'},
+        {id: 'keys', keys: ['gcloud', 'keys', 'list'], cmd: 'gcloud iam service-accounts keys list --iam-account=dns01-solver@acme-prod.iam.gserviceaccount.com --managed-by=user', desc: 'Keys of the DNS-01 solver’s service account', t: 1, tag: 'signal', clue: 'disabled',
+          out: `KEY_ID                                    CREATED_AT            EXPIRES_AT            DISABLED
+3f9c2a7e5b81d04c6e2f9a1b7d3c8e4f5a6b7c8d  2025-08-14T10:02:31Z  9999-12-31T23:59:59Z  True`,
+          when: {mitigated: `KEY_ID                                    CREATED_AT            EXPIRES_AT            DISABLED
+3f9c2a7e5b81d04c6e2f9a1b7d3c8e4f5a6b7c8d  2025-08-14T10:02:31Z  9999-12-31T23:59:59Z  False`},
+          note: 'The solver’s only user-managed key, from August 2025. Security’s key-hygiene job (SEC-1180) disabled every user-managed key older than 90 days on 3 Nov, two days before this certificate’s renewal window opened. The ticket went to a team that no longer exists.'},
+        {id: 'enable', keys: ['gcloud', 'keys', 'enable'], cmd: 'gcloud iam service-accounts keys enable 3f9c2a7e5b81d04c6e2f9a1b7d3c8e4f5a6b7c8d --iam-account=dns01-solver@acme-prod.iam.gserviceaccount.com', desc: 'Re-enable a service-account key', t: 4, tag: 'fix', sets: ['mitigated'],
+          out: `Enabled key [3f9c2a7e5b81d04c6e2f9a1b7d3c8e4f5a6b7c8d] for service account [dns01-solver@acme-prod.iam.gserviceaccount.com].
+
+(3 min later, cert-manager)
+challenge  partner-webhooks-tls-4nq7x-…   presented → valid
+order      partner-webhooks-tls-4nq7x-…   valid
+certificate partners/partner-webhooks-tls  Ready=True, notAfter 2027-03-05T07:01:11Z`,
+          note: 'One scoped key, re-enabled on purpose and reversible in one command. cert-manager retried the stalled Challenge by itself, the TXT record went up, Let’s Encrypt validated it, and ingress-nginx served the new Secret without a restart. Tell security in the incident channel now. Their job will disable the key again tonight, which is fine: the follow-up is Workload Identity, so there is no key left to disable.'},
+        {id: 'renew', keys: ['cmctl', 'renew'], cmd: 'cmctl renew partner-webhooks-tls -n partners', desc: 'Force cert-manager to attempt issuance now', t: 1, tag: 'noise',
+          out: `Manually triggered issuance of Certificate partners/partner-webhooks-tls`,
+          note: 'Renew forces a fresh attempt. While the credential is broken, the new Challenge stalls on the same invalid_grant: a retry cannot fix a deterministic failure. Once the credential works, cert-manager retries on its own anyway.'},
+        {id: 'selfsigned', keys: ['kubectl', 'patch', 'issuerref'], cmd: `kubectl patch certificate partner-webhooks-tls -n partners --type=merge -p '{"spec":{"issuerRef":{"name":"selfsigned","kind":"ClusterIssuer"}}}'`, desc: 'Point the Certificate at a different issuer', t: 2, tag: 'risky', harm: true, sets: ['selfsigned'],
+          out: `certificate.cert-manager.io/partner-webhooks-tls patched`,
+          note: 'The SelfSigned issuer needs no outside call, so a certificate lands in seconds and the Certificate turns Ready=True. The one cert-manager alert that was firing clears. Partners now fail with “x509: certificate signed by unknown authority”: nobody recovers, your best signal just went green, and this change has to be reverted later.'},
+        {id: 'delete-secret', keys: ['kubectl', 'delete', 'secret'], cmd: 'kubectl delete secret partner-webhooks-tls -n partners', desc: 'Delete the TLS Secret to force a re-issue', t: 1, tag: 'risky', harm: true, sets: ['fakecert'],
+          out: `secret "partner-webhooks-tls" deleted`,
+          note: 'A popular tip for forcing a re-issue. cert-manager does start a new issuance, and it stalls on the same invalid_grant. Meanwhile ingress-nginx has no certificate for the host and serves its built-in “Kubernetes Ingress Controller Fake Certificate”. Partners still fail, now with “x509: certificate is valid for ingress.local”, which sends their engineers looking in the wrong place.'},
+        {id: 'insecure', keys: ['page', 'partner-success'], cmd: 'page partner-success "Ask partners to turn off certificate verification for hooks.acme.example until we fix it"', desc: 'Page the partner team', t: 3, tag: 'risky', harm: true,
+          out: `Paged partner-success… acknowledged in 3m.
+partner-success: "Asked all six. Two refused: their security policy forbids it. One has turned verification off and says they will turn it back on after your fix. Three have not replied."`,
+          note: 'You asked partners to accept any certificate for traffic that carries payment events. The one that agreed is now open to interception, and nothing guarantees they turn verification back on. The certificate is yours, and so is the fix.'}
+      ],
+      cause: {options: [
+        'Let’s Encrypt had an outage and could not issue certificates.',
+        'ingress-nginx cached an old certificate and needs a restart.',
+        'A key-hygiene job disabled the service-account key cert-manager uses for DNS-01 challenges. Every renewal for 30 days failed quietly, and the certificate expired at the edge, where no probe looks.',
+        'The partner-webhooks pods are failing their health checks, so the load balancer drops traffic.'
+      ], answer: 2},
+      followup: {options: [
+        'Buy a commercial certificate with the longest validity available, so renewals are rare.',
+        'Alert when a cert-manager Certificate’s Ready condition turns False.',
+        'Probe every public hostname from outside, with SNI, and alert below 21 days to expiry; move the DNS-01 solver to Workload Identity so there is no key to disable; give credential clean-up jobs a dry run and an owner list.',
+        'Exempt cert-manager’s key from the key-hygiene job.'
+      ], answer: 2, why: 'Ready turns False only once the certificate has expired, so that alert fires at the moment of impact. An outside-in probe measures what partners see and, at 21 days, fires after nine days of failed renewals with three weeks left to fix them. Workload Identity removes the key the hygiene job rightly disabled. Long-lived certificates make renewal rare and unpractised, and public certificates are capped at 200 days since March 2026, falling to 47 days by 2029.'},
+      expert: {
+        path: [
+          ['dash', 'Volume fell off a cliff at 05:13 with 0% errors and green probes. Requests are failing before they reach anything that measures errors.'],
+          ['openssl', 'Look from where partners stand, with SNI: the edge serves a certificate that expired at 05:12:44.'],
+          ['certs', 'cert-manager owns this certificate. Follow its chain: Certificate not Ready, Order and Challenge stuck in pending.'],
+          ['challenge', 'The stuck Challenge says why: Google rejects the DNS-01 solver’s key with invalid_grant.'],
+          ['keys', 'The solver’s only key is disabled. Now you know the fix, and who to tell.'],
+          ['enable', 'Re-enable that one key: scoped, reversible, and it lets the stalled renewal finish on its own.'],
+          ['openssl', 'Verify from outside, the way partners connect: a new certificate and verify return code 0.'],
+          ['uptime', 'Then close the blind spot: the only check skips TLS. Add an outside-in probe that alerts 21 days before expiry.']
+        ],
+        update: '08:06 UTC: Resolved. From 05:13 to 08:01 UTC, partners could not deliver webhooks to hooks.acme.example because our TLS certificate had expired. Payment and shipping events were delayed, not lost: partners retry, and the backlog is arriving now. We restored the credential our certificate automation uses, and a new certificate went live at 08:01. Next: an external expiry check on every public hostname. Next update at 10:00, once the backlog has drained.',
+        mechanism: 'Certificates are checked by the client, at the edge. ingress-nginx serves whatever certificate is in the Secret, so when it expired, partners’ clients aborted the handshake before any HTTP request existed: no 5xx, no log line, just missing traffic. Behind it, cert-manager renews through ACME: Certificate, CertificateRequest, Order, Challenge. A DNS-01 Challenge needs Cloud DNS credentials to publish a TXT record. With the key disabled, every attempt for 30 days failed while Ready stayed True, because Ready only says the current certificate is still valid.',
+        trap: 'Switching to a self-signed issuer turns the Certificate Ready and clears the only alert while every partner still fails. Deleting the Secret to force a re-issue retries the same broken credential and leaves ingress-nginx serving its fake default certificate. Asking partners to turn off verification makes their security your workaround, and you cannot make them turn it back on.',
+        staff: 'Monitor what the customer experiences, from where they stand: an outside-in probe with SNI on every public hostname, alerting on days to expiry rather than controller health. Prefer credentials that cannot lapse quietly (Workload Identity over JSON keys), and give jobs that revoke credentials a dry run and an owner list, so a good security control does not cause an outage 30 days later.',
+        interview: 'TLS questions are common: what the handshake checks (chain, name via SNI, validity dates), why the error appears on the client, and how ACME HTTP-01 and DNS-01 prove control of a domain. In behavioural rounds this is a story about silent failure: health checks that bypass the edge, and an alert redesigned around what customers see.'
+      }
+    },
+    {
+      id: 'dns-ndots',
+      title: 'Latency in five-second steps',
+      level: 'Advanced', sev: 'SEV-2', weeks: [2, 13, 16], par: 14,
+      service: 'tax-api · Node.js on GKE, cluster DNS (kube-dns)',
+      skills: ['resolv.conf, ndots and search domains', 'Shared-resource blast radius', 'Fix the source, not the platform'],
+      impact: {perMinute: 450, unit: 'checkouts failed'},
+      page: {at: '14:16', title: 'checkout p99 latency 5.2s (SLO 800ms); tax-api p99 5.1s', body: 'Checkout errors at 2.9%. Three other teams in the incident channel report “random 5 second stalls” in services that have nothing to do with tax.'},
+      brief: ['tax-api computes tax for every cart and checkout by calling an external partner, api.taxpartner.example (~2,000 calls/s at this hour).', 'The cluster (42 nodes) uses GKE’s default kube-dns. NodeLocal DNSCache is not enabled. The platform team owns everything in kube-system.', 'tax-api v4.2.0 shipped at 13:58.'],
+      path: ['tax-api pod', 'resolv.conf', 'kube-dns', 'Upstream DNS', 'Tax partner'],
+      clues: [
+        {id: 'steps', text: 'tax-api latency peaks at 5 s and 10 s, and all the extra time is in DNS: the resolver’s 5 s retry timeout.'},
+        {id: 'shared', text: 'Cluster DNS traffic jumped ~12× at 14:00, 83% of answers are NXDOMAIN, and 11 services now stall.'},
+        {id: 'saturated', text: 'dnsmasq in every kube-dns pod is pinned at one core and dropping queries over its in-flight limit.'},
+        {id: 'ndots', text: 'Pods use ndots:5 and five search domains, so one lookup of api.taxpartner.example is 12 queries, 10 of them NXDOMAIN.'},
+        {id: 'change', text: 'v4.2.0 removed the DNS cache and builds a new HTTPS agent per call: no connection reuse, one lookup per request.'}
+      ],
+      starter: ['dash tax-api', 'kubectl logs deploy/tax-api -n tax --tail=4', 'dash kube-dns'],
+      commands: [
+        {id: 'dash', keys: ['dash'], cmd: 'dash tax-api', desc: 'Team dashboard', t: 1, tag: 'signal', clue: 'steps',
+          out: `tax-api · last 60 min                                deploy v4.2.0 ▼ 13:58
+p50 latency        ▂▂▂▂▂▂▂▂▃▃▃▃▃▃▃   94ms
+p99 latency        ▁▁▁▁▁▁▁▁▆██████   5.1s   (SLO 800ms)
+latency histogram  peaks at ~90ms, 5.0s and 10.0s
+partner errors     ▁▁▁▁▁▁▁▁▃▅▅▅▅▅▅   3.8%   (EAI_AGAIN)
+cpu / pod          ▃▃▃▃▃▃▃▃▃▃▃▃▃▃▃   31%
+requests/s         ▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆   2,050  (normal)`,
+          when: {mitigated: `tax-api · last 60 min                                rollback ▼
+p50 latency        ▂▂▂▂▂▂▃▃▃▃▃▂▂▂▂   61ms
+p99 latency        ▁▁▁▁▁▆██████▂▁▁   240ms
+latency histogram  one peak at ~60ms
+partner errors     ▁▁▁▁▁▃▅▅▅▅▅▁▁▁▁   0.02%
+requests/s         ▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆   2,060`}, verify: true},
+        {id: 'dash-dns', keys: ['dash', 'dns'], cmd: 'dash kube-dns', desc: 'Platform dashboard for cluster DNS', t: 1, tag: 'signal', clue: 'shared',
+          out: `kube-dns · prod-us-central1 · last 60 min
+queries/s            ▂▂▂▂▂▂▂▂▅██████   26,400  (normally ~2,100)
+NXDOMAIN share       ▃▃▃▃▃▃▃▃▇██████   83%
+dropped queries      ▁▁▁▁▁▁▁▁▃▇█████   ~1,100/s
+kube-dns pods        ▃▃▃▃▃▃▃▃▃▃▃▃▃▃▃   3
+services p99 > 5s    ▁▁▁▁▁▁▁▁▄██████   11 of 38`,
+          when: {upstream: `kube-dns · prod-us-central1 · last 60 min      kube-dns ConfigMap edited ▼
+private zones        ▁▁▁▁▁▁▁▁▁▁▁▁▁▆█   *.internal → NXDOMAIN (8.8.8.8 has never heard of them)
+services erroring    ▁▁▁▁▁▁▁▁▁▁▁▁▁▅█   orders-service, inventory-service and 6 more`,
+          mitigated: `kube-dns · prod-us-central1 · last 60 min      tax-api rollback ▼
+queries/s            ▂▂▂▂▂▂▅█████▂▂▂   2,300
+NXDOMAIN share       ▃▃▃▃▃▃▇█████▃▃▃   31%
+dropped queries      ▁▁▁▁▁▁▃▇████▁▁▁   0
+services p99 > 5s    ▁▁▁▁▁▁▄█████▁▁▁   0 of 38`}, verify: true},
+        {id: 'logs', keys: ['kubectl', 'logs'], cmd: 'kubectl logs deploy/tax-api -n tax --tail=4', desc: 'Recent application logs', t: 1, tag: 'signal', clue: 'steps',
+          out: `WARN  [TaxClient] POST /v2/quote 200 5047ms  dns=5012 connect=11 tls=18 ttfb=44
+LOG   [TaxClient] POST /v2/quote 200 88ms    dns=6 connect=10 tls=17 ttfb=41
+WARN  [TaxClient] POST /v2/quote 200 10061ms dns=10019 connect=12 tls=16 ttfb=40
+ERROR [TaxClient] POST /v2/quote failed: getaddrinfo EAI_AGAIN api.taxpartner.example`,
+          when: {mitigated: `LOG   [TaxClient] POST /v2/quote 200 52ms
+LOG   [TaxClient] POST /v2/quote 200 47ms
+LOG   [TaxClient] POST /v2/quote 200 61ms`},
+          note: 'Connect, TLS and the partner itself are fast. The time is in dns=, in multiples of 5 s. And every call pays for connect and TLS, so no connection is being reused.'},
+        {id: 'resolv', keys: ['kubectl', 'resolv'], cmd: 'kubectl exec deploy/tax-api -n tax -- cat /etc/resolv.conf', desc: 'How does a pod resolve names?', t: 1, tag: 'signal', clue: 'ndots',
+          out: `search tax.svc.cluster.local svc.cluster.local cluster.local c.acme-prod.internal google.internal
+nameserver 10.12.0.10
+options ndots:5`,
+          note: 'ndots:5 means any name with fewer than 5 dots is tried with every search domain first. api.taxpartner.example has 2: five wrong names, then the right one, each asked for A and AAAA. That is 12 queries per lookup, 10 of them NXDOMAIN.'},
+        {id: 'dig', keys: ['kubectl', 'dig'], cmd: 'kubectl debug -it tax-api-6f8d9c7b5-2mxkq -n tax --image=nicolaka/netshoot -- dig +search +showsearch api.taxpartner.example', desc: 'Resolve the partner name from inside the pod, showing each search step', t: 2, tag: 'signal', clue: 'ndots',
+          out: `;; Got answer: NXDOMAIN  api.taxpartner.example.tax.svc.cluster.local.   A
+;; Got answer: NXDOMAIN  api.taxpartner.example.svc.cluster.local.       A
+;; Got answer: NXDOMAIN  api.taxpartner.example.cluster.local.           A
+;; communications error to 10.12.0.10#53: timed out
+;; Got answer: NXDOMAIN  api.taxpartner.example.c.acme-prod.internal.    A
+;; Got answer: NXDOMAIN  api.taxpartner.example.google.internal.         A
+;; Got answer: NOERROR   api.taxpartner.example.                         A  203.0.113.40
+
+;; Query time: 5,031 msec  (6 names, 1 retry)`,
+          when: {mitigated: `;; Got answer: NXDOMAIN  api.taxpartner.example.tax.svc.cluster.local.   A
+;; Got answer: NXDOMAIN  api.taxpartner.example.svc.cluster.local.       A
+;; Got answer: NXDOMAIN  api.taxpartner.example.cluster.local.           A
+;; Got answer: NXDOMAIN  api.taxpartner.example.c.acme-prod.internal.    A
+;; Got answer: NXDOMAIN  api.taxpartner.example.google.internal.         A
+;; Got answer: NOERROR   api.taxpartner.example.                         A  203.0.113.40
+
+;; Query time: 9 msec  (6 names, 0 retries)`},
+          note: 'dig asked only for A records. getaddrinfo in your app asks for A and AAAA, so double it. One dropped packet cost 5 seconds. After a rollback the six names are still there: the rollback removes the volume, not the waste.'},
+        {id: 'dig-fqdn', keys: ['kubectl', 'dig', 'example.'], re: 'example\\.(\\s|$)', cmd: 'kubectl debug -it tax-api-6f8d9c7b5-2mxkq -n tax --image=nicolaka/netshoot -- dig +search +showsearch api.taxpartner.example.', desc: 'Same lookup with a trailing dot', t: 2, tag: 'signal', clue: 'ndots',
+          out: `;; Got answer: NOERROR   api.taxpartner.example.   A  203.0.113.40
+
+;; Query time: 3 msec  (1 name)`,
+          note: 'A trailing dot makes the name absolute, so the search list is skipped: one name instead of six. For the pod, the clean fix is dnsConfig options ndots: "2": external names go straight out, and short in-cluster names still work.'},
+        {id: 'top-dns', keys: ['kubectl', 'top', 'kube-'], cmd: 'kubectl top pods -n kube-system -l k8s-app=kube-dns --containers', desc: 'CPU per kube-dns container', t: 1, tag: 'signal', clue: 'saturated',
+          out: `POD                        NAME      CPU(cores)   MEMORY(bytes)
+kube-dns-5c9b8d7f6-4xq2n   dnsmasq   998m         14Mi
+kube-dns-5c9b8d7f6-4xq2n   kubedns   436m         38Mi
+kube-dns-5c9b8d7f6-9kd7w   dnsmasq   1000m        13Mi
+kube-dns-5c9b8d7f6-9kd7w   kubedns   451m         37Mi
+kube-dns-5c9b8d7f6-tz6pl   dnsmasq   997m         14Mi
+kube-dns-5c9b8d7f6-tz6pl   kubedns   429m         39Mi`,
+          when: {mitigated: `POD                        NAME      CPU(cores)   MEMORY(bytes)
+kube-dns-5c9b8d7f6-4xq2n   dnsmasq   121m         14Mi
+kube-dns-5c9b8d7f6-4xq2n   kubedns   48m          37Mi
+kube-dns-5c9b8d7f6-9kd7w   dnsmasq   117m         13Mi
+kube-dns-5c9b8d7f6-9kd7w   kubedns   51m          37Mi
+kube-dns-5c9b8d7f6-tz6pl   dnsmasq   124m         14Mi
+kube-dns-5c9b8d7f6-tz6pl   kubedns   46m          38Mi`}, verify: true,
+          note: 'dnsmasq is single-threaded, so about 1000m is its ceiling however much the node has free. Three pods means three cores of DNS for the whole cluster, and all three are full.'},
+        {id: 'logs-dns', keys: ['kubectl', 'logs', 'dns'], cmd: 'kubectl logs -n kube-system -l k8s-app=kube-dns -c dnsmasq --tail=3', desc: 'dnsmasq logs from kube-dns', t: 1, tag: 'signal', clue: 'saturated',
+          out: `dnsmasq[14]: Maximum number of concurrent DNS queries reached (max: 150)
+dnsmasq[14]: Maximum number of concurrent DNS queries reached (max: 150)
+dnsmasq[14]: Maximum number of concurrent DNS queries reached (max: 150)`,
+          when: {mitigated: `(no new lines in the last 5 minutes)`},
+          note: 'At its in-flight limit, dnsmasq stops forwarding new queries. The client hears nothing and waits out its 5 s timeout: that is the step in your latency graph. kube-dns runs dnsmasq with --no-negcache, so every NXDOMAIN is forwarded again, never cached.'},
+        {id: 'pods', keys: ['kubectl', 'get', 'pod'], re: '^(?!.*kube-)', cmd: 'kubectl get pods -n tax', desc: 'List pods', t: 1, tag: 'noise',
+          out: `NAME                       READY   STATUS    RESTARTS   AGE
+tax-api-6f8d9c7b5-2mxkq    1/1     Running   0          18m
+tax-api-6f8d9c7b5-8qw4n    1/1     Running   0          18m
+tax-api-6f8d9c7b5-lz7c2    1/1     Running   0          17m
+... 9 more, all Running`,
+          note: 'Nothing is crashing and every probe passes. The pods are healthy. They are waiting.'},
+        {id: 'history', keys: ['kubectl', 'rollout', 'history'], cmd: 'kubectl rollout history deployment/tax-api -n tax', desc: 'Deployment revisions', t: 1, tag: 'signal', clue: 'change',
+          out: `deployment.apps/tax-api
+REVISION  CHANGE-CAUSE
+31        v4.1.7 (rates: holiday table)
+32        v4.2.0 (partner client: drop axios and cacheable-lookup, use node:https)`,
+          note: 'Rolled out at 13:58. Cluster DNS traffic jumped at 14:00.'},
+        {id: 'diff', keys: ['git', 'diff'], cmd: 'git diff v4.1.7 v4.2.0 -- src/partner/tax-client.ts', desc: 'Read the code change', t: 2, tag: 'signal', clue: 'change',
+          out: `@@ src/partner/tax-client.ts @@
+-import CacheableLookup from 'cacheable-lookup';
+-const dnsCache = new CacheableLookup({ maxTtl: 60 });
+-const agent = new https.Agent({ keepAlive: true, maxSockets: 256 });
+-dnsCache.install(agent);
++import https from 'node:https';
+
+ export async function quote(cart: Cart) {
+-  return post(PARTNER_URL + '/v2/quote', cart, { agent });
++  return post(PARTNER_URL + '/v2/quote', cart, { agent: new https.Agent({ keepAlive: true }) });
+ }`,
+          note: 'keepAlive: true on a brand-new Agent does nothing, because each Agent has its own empty pool. Every call now opens a new connection, and every connection starts with a lookup: ~2,000 lookups/s × 12 queries ≈ 24,000 queries/s.'},
+        {id: 'autoscaler', keys: ['kubectl', 'autoscaler'], re: '^(?!.*\\b(edit|patch|apply)\\b)', cmd: 'kubectl get configmap kube-dns-autoscaler -n kube-system -o yaml', desc: 'How kube-dns decides its replica count', t: 1, tag: 'noise',
+          out: `apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: kube-dns-autoscaler
+  namespace: kube-system
+data:
+  linear: '{"coresPerReplica":256,"nodesPerReplica":16,"preventSinglePointFailure":true}'`,
+          note: 'Replicas = max(cores ÷ 256, nodes ÷ 16), so 42 nodes gives 3. kube-dns capacity follows cluster size, not query rate, and a 12× jump in queries meets the same 3 pods. Tuning this is the platform team’s change.'},
+        {id: 'undo', keys: ['kubectl', 'rollout', 'undo'], cmd: 'kubectl rollout undo deployment/tax-api -n tax', desc: 'Roll back to the previous revision', t: 3, tag: 'fix', sets: ['mitigated'],
+          out: `deployment.apps/tax-api rolled back`,
+          note: 'v4.1.7 reuses connections and caches lookups, so DNS queries fall by ~90% as the old pods take traffic back. Every service on the cluster recovers, because you removed the load you added.'},
+        {id: 'delete-dns', keys: ['kubectl', 'delete', 'kube-dns'], cmd: 'kubectl delete pods -n kube-system -l k8s-app=kube-dns', desc: 'Delete pods by label', t: 1, tag: 'risky', harm: true, burst: 6000,
+          out: `pod "kube-dns-5c9b8d7f6-4xq2n" deleted
+pod "kube-dns-5c9b8d7f6-9kd7w" deleted
+pod "kube-dns-5c9b8d7f6-tz6pl" deleted`,
+          note: 'All three resolvers went away at once. For about 30 s every lookup in every namespace failed, not 3% of them, and the replacements came up cold into the same 24,000 queries/s. A PodDisruptionBudget does not stop kubectl delete.'},
+        {id: 'upstream', keys: ['kubectl', 'configmap', 'kube-dns'], re: '^(?!.*autoscaler).*\\b(edit|patch|apply)\\b', cmd: 'kubectl edit configmap kube-dns -n kube-system', desc: 'Edit cluster DNS configuration', t: 2, tag: 'risky', harm: true, rate: 1.3, sets: ['upstream'],
+          out: `# in the editor you added:
+#   upstreamNameservers: |
+#     ["8.8.8.8", "1.1.1.1"]
+configmap/kube-dns edited`,
+          note: 'upstreamNameservers replaces the metadata server as the upstream for every pod in the cluster. Public resolvers know nothing about Cloud DNS private zones, so orders-db.acme.internal and every other private name stopped resolving, for every team. It did nothing for the bottleneck: dnsmasq was full before any query left the cluster.'},
+        {id: 'nodelocal', keys: ['gcloud', 'nodelocaldns'], cmd: 'gcloud container clusters update prod-us-central1 --region=us-central1 --update-addons=NodeLocalDNS=ENABLED', desc: 'Enable the NodeLocal DNSCache add-on', t: 2, tag: 'risky', harm: true, rate: 1.25,
+          out: `Updating prod-us-central1...done.
+Upgrading default-pool to enable NodeLocal DNSCache: recreating 42 nodes (max surge 1).`,
+          note: 'NodeLocal DNSCache is the right long-term fix, and it is the platform team’s call. Enabling it on an existing cluster recreates every node: every pod in the cluster is evicted and rescheduled over the next few hours, mid-incident, into the same DNS storm.'},
+        {id: 'scale-dns', keys: ['kubectl', 'scale', 'kube-dns'], re: '\\bscale\\b', cmd: 'kubectl scale deployment kube-dns -n kube-system --replicas=10', desc: 'Change the replica count', t: 1, tag: 'risky',
+          out: `deployment.apps/kube-dns scaled`,
+          note: 'Ten seconds later kube-dns-autoscaler set it back to 3. On GKE the autoscaler owns that number and computes it from nodes and cores in its ConfigMap. Resolver capacity is the platform team’s lever: page them in parallel, and remove the load you added.'}
+      ],
+      cause: {options: [
+        'The tax partner’s DNS servers are slow to answer.',
+        'A conntrack race on the nodes drops parallel A and AAAA queries.',
+        'kube-dns pods are crash-looping.',
+        'v4.2.0 dropped the DNS cache and connection reuse, so every partner call did a fresh lookup. With ndots:5 each lookup is 12 queries, mostly NXDOMAIN. ~24,000 queries/s saturated kube-dns, which dropped queries, and each dropped query cost a 5 s resolver timeout, cluster-wide.'
+      ], answer: 3},
+      followup: {options: [
+        'Double kube-dns replicas permanently.',
+        'Point kube-dns at public resolvers, which are faster.',
+        'Set dnsConfig ndots: "2" on pods that call external hosts, reuse connections and cache lookups in the client, run NodeLocal DNSCache (platform-owned), and alert on cluster DNS query rate, NXDOMAIN share and dropped queries.',
+        'Hard-code the partner’s IP address in the pod’s /etc/hosts.'
+      ], answer: 2, why: 'The query rate was the cause and kube-dns capacity was the victim. A lower ndots removes 10 of the 12 queries per lookup, connection reuse and a cache remove most lookups, and NodeLocal DNSCache gives every node its own cache so one service cannot saturate the shared resolver. More replicas only buy headroom for the next amplifier, public resolvers break private zones, and a hard-coded IP fails silently when the partner moves.'},
+      expert: {
+        path: [
+          ['dash', 'Peaks at 5 s and 10 s, with normal traffic, CPU and partner. Five seconds is the resolver’s retry timeout: suspect dropped DNS packets.'],
+          ['logs', 'Confirmed: the time is in dns=. Connect and TLS on every call also say no connection is being reused.'],
+          ['dash-dns', 'Cluster DNS is at 12× normal, mostly NXDOMAIN, and 11 services stall. A shared system is hurting, not just you.'],
+          ['top-dns', 'dnsmasq is pinned at one core in every pod: saturated, not broken.'],
+          ['history', 'What changed? tax-api v4.2.0 at 13:58, two minutes before the query rate jumped.'],
+          ['undo', 'Roll back the amplifier. It is your change, it is reversible, and it relieves every team on the cluster.'],
+          ['dash-dns', 'Verify on the shared system, not only your service: ~2,300 queries/s, nothing dropped, no services stalling.'],
+          ['resolv', 'Then explain the 12×: ndots:5 and five search domains. Fix forward with ndots:2 and a reused agent, and hand resolver capacity to the platform team.']
+        ],
+        update: '14:28 UTC: Mitigated. From 14:00 to 14:24, about 3% of checkouts failed and many requests across the site stalled for 5 seconds or more. A change to our tax service multiplied lookups to the cluster’s internal DNS until it was overloaded, which slowed other services too. We rolled the change back at 14:24, and DNS, checkout and the other affected services are back to normal. Next: fix and load-test the client before re-releasing. Next update at 16:00.',
+        mechanism: 'Kubernetes writes ndots:5 into every pod’s resolv.conf. A name with fewer than five dots is tried against each search domain first; on GKE that is five domains, each asked for A and AAAA, so one lookup of api.taxpartner.example is 12 queries and 10 are NXDOMAIN. That was harmless while the client reused connections and cached lookups. v4.2.0 made every call a fresh connection and a fresh lookup, and 2,000 calls/s became ~24,000 queries/s. dnsmasq in each kube-dns pod is single-threaded and caps in-flight forwards, so it started dropping queries. glibc waits 5 s before retrying, which is why latency came in 5 s steps, and why every service on the cluster felt it.',
+        trap: 'Deleting every kube-dns pod at once leaves the whole cluster without a resolver until replacements are Ready, and they return into the same storm. Pointing kube-dns at public resolvers breaks every private name for every team. Enabling NodeLocal DNSCache mid-incident recreates every node. All three change shared infrastructure to fix a problem one service created.',
+        staff: 'Fix the amplifier at its source, then make the shared system resilient to the next one. Own your client’s DNS behaviour (ndots:2 or absolute names, connection reuse, a TTL-respecting cache), and let the platform team own resolver capacity: NodeLocal DNSCache, scaling on query rate, alerts on NXDOMAIN share and dropped queries. Changes to cluster-wide DNS go through its owner, especially during an incident.',
+        interview: 'DNS inside Kubernetes is a favourite debugging question: search domains, ndots, A and AAAA, and why a 5 s step means a dropped packet. In system design it is a case study in shared-resource blast radius, where one tenant’s change degrades every tenant, and in the per-tenant limits and caches that prevent it.'
+      }
+    },
+    {
+      id: 'cpu-throttle',
+      title: 'Slow at 45% CPU',
+      level: 'Advanced', sev: 'SEV-2', weeks: [4, 12, 22], par: 12,
+      service: 'search-api · Node.js on GKE with an HPA',
+      skills: ['CFS quota and throttling', 'HPA behavior and stabilisation', 'Averages hide stalls'],
+      impact: {perMinute: 2800, unit: 'searches slower than 500ms'},
+      page: {at: '09:40', title: 'search-api p99 latency 1.4s (SLO 500ms) during the morning peak', body: 'The team channel says “it can’t be CPU, the pods are at 45%”. The replica count on the dashboard looks like a saw blade.'},
+      brief: ['search-api serves product search (~3,900 req/s at peak). It does CPU-heavy ranking and gzips its responses.', 'Deployed with Helm. An HPA targets 60% CPU of request, with 6 to 30 replicas.', 'Yesterday at 17:05 a FinOps pilot shipped chart 2.9.0 to search-api: “right-size resources” (FIN-88).', 'Nodes are e2-standard-8 with plenty of spare CPU.'],
+      path: ['Client', 'Gateway', 'search-api pod', 'cgroup CPU quota', 'HPA'],
+      clues: [
+        {id: 'stalls', text: 'p99 is 1.4 s while p50 is 38 ms and average CPU is 45% of the limit: intermittent stalls, not steady overload.'},
+        {id: 'flap', text: 'The HPA rescales between 6 and 14 replicas every ~3 minutes, with a scale-down stabilisation window of 0 s.'},
+        {id: 'throttled', text: '38% of 100 ms CFS periods are throttled: the container spends its 50 ms quota early in a period, then waits.'},
+        {id: 'limit', text: 'requests.cpu and limits.cpu are both 500m: Guaranteed QoS, and a hard cap on every burst.'},
+        {id: 'change', text: 'Chart 2.9.0 (yesterday 17:05) cut the CPU limit from 2 cores to 500m and the scale-down window from 300 s to 0.'}
+      ],
+      starter: ['dash search-api', 'kubectl top pods -n search', 'kubectl describe hpa search-api -n search'],
+      commands: [
+        {id: 'dash', keys: ['dash'], cmd: 'dash search-api', desc: 'Team dashboard', t: 1, tag: 'signal', clue: 'stalls',
+          out: `search-api · last 60 min
+p50 latency         ▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂   38ms
+p99 latency         ▂▂▃▅▇▅█▆█▇█▆█▇█   1.4s   (SLO 500ms)
+cpu / pod (1m avg)  ▄▄▄▄▅▅▅▅▅▅▅▅▅▅▅   45% of limit
+replicas            ▆▆▃█▃█▄█▃█▄█▃█▃   6 ↔ 14, every ~3 min
+requests/s          ▃▃▄▄▅▅▆▆▇▇▇▇▇▇▇   3,900  (morning peak)`,
+          when: {full: `search-api · last 60 min                         helm rollback ▼
+p50 latency         ▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂   35ms
+p99 latency         ▂▃▅▇█▆█▇█▆▃▂▂▂▂   310ms
+cpu / pod (1m avg)  ▄▅▅▅▅▅▅▅▅▅▂▂▂▂▂   12% of limit (the limit is 2 cores again)
+replicas            ▆▃█▃█▄█▃█▄█████   13, steady
+requests/s          ▃▄▄▅▅▆▆▇▇▇▇▇▇▇▇   3,950`,
+          nohpa: `search-api · last 60 min                         HPA deleted ▼
+p99 latency         ▂▃▅▇█▆█▇█▆█████   2.3s
+cpu / pod (1m avg)  ▄▅▅▅▅▅▅▅▅▅█████   92% of limit
+replicas            ▆▃█▃█▄█▃█▃▃▃▃▃▃   6, frozen
+requests/s          ▃▄▄▅▅▆▆▇▇▇▇▇▇▇▇   4,100 and climbing`,
+          unthrottled: `search-api · last 60 min                         cpu limit 2 ▼
+p50 latency         ▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂   36ms
+p99 latency         ▂▃▅▇█▆█▇█▆▄▃▅▃▅   620ms  (blips after each scale-up)
+cpu / pod (1m avg)  ▄▅▅▅▅▅▅▅▅▅▂▂▂▂▂   12% of limit
+replicas            ▆▃█▃█▄█▃█▄█▃█▄█   still 6 ↔ 14
+requests/s          ▃▄▄▅▅▆▆▇▇▇▇▇▇▇▇   3,950`,
+          steady: `search-api · last 60 min                         HPA window 300s ▼
+p50 latency         ▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂   37ms
+p99 latency         ▂▃▅▇█▆█▇█▆▅▅▅▅▅   780ms  (still throttled)
+cpu / pod (1m avg)  ▄▅▅▅▅▅▅▅▅▅▄▄▄▄▄   34% of limit
+replicas            ▆▃█▃█▄█▃█▄█████   14, steady
+requests/s          ▃▄▄▅▅▆▆▇▇▇▇▇▇▇▇   3,950`}, verify: true},
+        {id: 'top', keys: ['kubectl', 'top'], cmd: 'kubectl top pods -n search', desc: 'CPU and memory per pod', t: 1, tag: 'noise',
+          out: `NAME                          CPU(cores)   MEMORY(bytes)
+search-api-5d7f8b9c6-2kq8x    231m         512Mi
+search-api-5d7f8b9c6-7wz4n    244m         498Mi
+search-api-5d7f8b9c6-b9t2m    219m         507Mi
+search-api-5d7f8b9c6-hx5rl    238m         520Mi
+... 4 more, 210m–250m`,
+          note: '~230m of a 500m limit looks like headroom. kubectl top reports an average over the metrics-server window, tens of seconds. The quota is enforced every 100 ms.'},
+        {id: 'top-nodes', keys: ['kubectl', 'top', 'node'], cmd: 'kubectl top nodes', desc: 'CPU and memory per node', t: 1, tag: 'noise',
+          out: `NAME                          CPU(cores)   CPU(%)   MEMORY(bytes)   MEMORY(%)
+gke-prod-pool-b-3c1e-4kqz     3104m        39%      14822Mi         51%
+gke-prod-pool-b-3c1e-8wd2     2876m        36%      13910Mi         48%
+gke-prod-pool-b-3c1e-p7mv     3311m        42%      15240Mi         53%`,
+          note: 'The nodes have cores to spare. A CPU limit is a per-container quota: a throttled container waits even while the core next to it sits idle.'},
+        {id: 'pods', keys: ['kubectl', 'get', 'pod'], cmd: 'kubectl get pods -n search', desc: 'List pods', t: 1, tag: 'signal', clue: 'flap',
+          out: `NAME                          READY   STATUS        RESTARTS   AGE
+search-api-5d7f8b9c6-2kq8x    1/1     Running       0          16h
+search-api-5d7f8b9c6-7wz4n    1/1     Running       0          16h
+... 4 more, Running, 16h
+search-api-5d7f8b9c6-c4n8p    0/1     Running       0          38s
+search-api-5d7f8b9c6-f2x7k    0/1     Running       0          38s
+search-api-5d7f8b9c6-m6r3d    1/1     Terminating   0          3m
+search-api-5d7f8b9c6-q9l5t    1/1     Terminating   0          3m`,
+          when: {full: `NAME                          READY   STATUS    RESTARTS   AGE
+search-api-7c9d6f5b8-4lq2z    1/1     Running   0          6m
+search-api-7c9d6f5b8-9xw7d    1/1     Running   0          6m
+... 11 more, Running, 5–6m`}, verify: true,
+          note: 'Six long-lived pods and a churn of young ones: new pods still warming up while others, three minutes old, are already being removed.'},
+        {id: 'hpa', keys: ['kubectl', 'hpa'], cmd: 'kubectl describe hpa search-api -n search', desc: 'Autoscaler targets, behavior and recent decisions', t: 1, tag: 'signal', clue: 'flap',
+          out: `Name:                                                  search-api
+Reference:                                             Deployment/search-api
+Metrics:                                               ( current / target )
+  resource cpu on pods  (as a percentage of request):  47% (236m) / 60%
+Min replicas:                                          6
+Max replicas:                                          30
+Behavior:
+  Scale Down:
+    Stabilization Window: 0 seconds
+    Policies:
+      - Type: Percent  Value: 100  Period: 15 seconds
+Deployment pods:                                       8 current / 8 desired
+Events:
+  Type    Reason             Age   From                       Message
+  Normal  SuccessfulRescale  11m   horizontal-pod-autoscaler  New size: 14; reason: cpu resource utilization (percentage of request) above target
+  Normal  SuccessfulRescale  8m    horizontal-pod-autoscaler  New size: 6; reason: All metrics below target
+  Normal  SuccessfulRescale  6m    horizontal-pod-autoscaler  New size: 13; reason: cpu resource utilization (percentage of request) above target
+  Normal  SuccessfulRescale  3m    horizontal-pod-autoscaler  New size: 7; reason: All metrics below target
+  Normal  SuccessfulRescale  52s   horizontal-pod-autoscaler  New size: 14; reason: cpu resource utilization (percentage of request) above target`,
+          when: {full: `Name:                                                  search-api
+Metrics:                                               ( current / target )
+  resource cpu on pods  (as a percentage of request):  51% (255m) / 60%
+Behavior:
+  Scale Down:
+    Stabilization Window: 300 seconds
+Deployment pods:                                       13 current / 13 desired
+Events:
+  Normal  SuccessfulRescale  4m   horizontal-pod-autoscaler  New size: 13; reason: cpu resource utilization (percentage of request) above target`,
+          nohpa: `Error from server (NotFound): horizontalpodautoscalers.autoscaling "search-api" not found`,
+          steady: `Name:                                                  search-api
+Metrics:                                               ( current / target )
+  resource cpu on pods  (as a percentage of request):  44% (221m) / 60%
+Behavior:
+  Scale Down:
+    Stabilization Window: 300 seconds
+Deployment pods:                                       14 current / 14 desired
+Events:
+  Normal  SuccessfulRescale  3m   horizontal-pod-autoscaler  New size: 14; reason: cpu resource utilization (percentage of request) above target`}, verify: true,
+          note: 'The default scale-down window is 300 s: the HPA scales down to the highest recommendation of the last five minutes. At 0 s it acts on every dip, so each burst adds cold pods and each lull removes warm ones.'},
+        {id: 'cpustat', keys: ['kubectl', 'cpu.stat'], cmd: 'kubectl exec deploy/search-api -n search -- cat /sys/fs/cgroup/cpu.stat', desc: 'The container’s cgroup CPU accounting', t: 1, tag: 'signal', clue: 'throttled',
+          out: `usage_usec 14018226417
+user_usec 11590734208
+system_usec 2427492209
+nr_periods 412604
+nr_throttled 157190
+throttled_usec 6904113201
+nr_bursts 0
+burst_usec 0`,
+          when: {full: `usage_usec 151220984
+user_usec 124811020
+system_usec 26409964
+nr_periods 5904
+nr_throttled 3
+throttled_usec 9120
+nr_bursts 0
+burst_usec 0`,
+          unthrottled: `usage_usec 148870112
+user_usec 122950431
+system_usec 25919681
+nr_periods 5871
+nr_throttled 4
+throttled_usec 11302
+nr_bursts 0
+burst_usec 0`}, verify: true,
+          note: 'nr_throttled ÷ nr_periods = 38% of 100 ms periods hit the quota, and each throttled period waited ~44 ms on average. Node is not one thread underneath: gzip runs on the libuv threadpool and V8 collects garbage on helper threads, so a burst can spend 50 ms of CPU in 20 ms of wall time. Then every thread waits for the next period.'},
+        {id: 'deploy', keys: ['kubectl', 'deploy'], re: '\\b(get|describe)\\s+deploy', cmd: 'kubectl get deploy search-api -n search -o yaml | grep -A6 resources', desc: 'Container resource requests and limits', t: 1, tag: 'signal', clue: 'limit',
+          out: `        resources:
+          limits:
+            cpu: 500m
+            memory: 768Mi
+          requests:
+            cpu: 500m
+            memory: 768Mi`,
+          when: {full: `        resources:
+          limits:
+            cpu: "2"
+            memory: 768Mi
+          requests:
+            cpu: 500m
+            memory: 768Mi`,
+          unthrottled: `        resources:
+          limits:
+            cpu: "2"
+            memory: 768Mi
+          requests:
+            cpu: 500m
+            memory: 768Mi`},
+          note: 'Limits equal to requests gives Guaranteed QoS, which is what the FinOps pilot wanted. It also caps the container at 50 ms of CPU per 100 ms period, and search needs to burst past that.'},
+        {id: 'logs', keys: ['kubectl', 'logs'], cmd: 'kubectl logs deploy/search-api -n search --tail=4', desc: 'Recent application logs', t: 1, tag: 'signal', clue: 'stalls',
+          out: `WARN [EventLoop] event loop delay p99=142ms over 10s
+LOG  [Search] GET /search 200 31ms
+WARN [Search] GET /search 200 1180ms (ranking 1093ms wall, 41ms cpu)
+LOG  [Search] warmup: synonym cache 0 → 120k entries (pod started 40s ago)`,
+          when: {full: `LOG  [Search] GET /search 200 29ms
+LOG  [Search] GET /search 200 44ms
+WARN [EventLoop] event loop delay p99=11ms over 10s`},
+          note: '1,093 ms of wall time for 41 ms of CPU work: the request spent most of its life waiting for CPU it was not allowed to use.'},
+        {id: 'history', keys: ['helm', 'history'], cmd: 'helm history search-api -n search', desc: 'Helm release revisions', t: 1, tag: 'signal', clue: 'change',
+          out: `REVISION  UPDATED            STATUS      CHART              APP VERSION  DESCRIPTION
+39        2026-11-24 10:12   superseded  search-api-2.8.1   5.4.0        Upgrade complete
+40        2026-12-02 15:40   superseded  search-api-2.8.2   5.4.1        Upgrade complete
+41        2026-12-04 17:05   deployed    search-api-2.9.0   5.4.1        Upgrade complete`,
+          when: {full: `REVISION  UPDATED            STATUS      CHART              APP VERSION  DESCRIPTION
+40        2026-12-02 15:40   superseded  search-api-2.8.2   5.4.1        Upgrade complete
+41        2026-12-04 17:05   superseded  search-api-2.9.0   5.4.1        Upgrade complete
+42        2026-12-05 09:46   deployed    search-api-2.8.2   5.4.1        Rollback to 40`},
+          note: 'Same app version in 40 and 41: only the chart changed. Traffic was low last evening, so this is its first peak.'},
+        {id: 'gitlog', keys: ['git', 'log'], cmd: 'git log -p -1 -- charts/search-api/values-prod.yaml', desc: 'Last change to the production values', t: 1, tag: 'signal', clue: 'change',
+          out: `commit a41c9e2  (FIN-88)
+    finops: limits = requests for Guaranteed QoS; faster HPA scale-down
+
+--- a/charts/search-api/values-prod.yaml
++++ b/charts/search-api/values-prod.yaml
+   resources:
+     requests: { cpu: 500m, memory: 768Mi }
+-    limits:   { cpu: "2",  memory: 768Mi }
++    limits:   { cpu: 500m, memory: 768Mi }
+   hpa:
+     targetCPUUtilizationPercentage: 60
+-    scaleDownStabilizationSeconds: 300
++    scaleDownStabilizationSeconds: 0   # react faster, save cost`},
+        {id: 'rollback', keys: ['helm', 'rollback'], cmd: 'helm rollback search-api 40 -n search', desc: 'Roll the Helm release back to a revision', t: 3, tag: 'fix', sets: ['mitigated'],
+          out: `Rollback was a success! Happy Helming!`,
+          note: 'Revision 40’s values ran for months: a 2-core limit and a 300 s scale-down window. One known-good, reviewed step fixes both mechanisms, and pods roll with surge so capacity never dips. Tell the FinOps owner before the pilot goes wider.'},
+        {id: 'set-limits', keys: ['kubectl', 'set', 'resources'], re: 'limits=(\\S*,)?cpu=([1-9]\\d*(\\.\\d+)?|[1-9]\\d{3,}m)(,|\\s|$)', cmd: 'kubectl set resources deployment/search-api -n search --limits=cpu=2', desc: 'Change container resource limits', t: 3, tag: 'partial', sets: ['mitigated', 'partial', 'unthrottled'],
+          out: `deployment.apps/search-api resource requirements updated`,
+          note: 'Throttling stops as pods roll, but the HPA still flaps, so cold pods keep arriving every few minutes. Helm does not know about this change either: the next helm upgrade puts 500m back.'},
+        {id: 'hpa-patch', keys: ['kubectl', 'patch', 'hpa'], cmd: `kubectl patch hpa search-api -n search --type=merge -p '{"spec":{"behavior":{"scaleDown":{"stabilizationWindowSeconds":300}}}}'`, desc: 'Change the autoscaler behavior', t: 2, tag: 'partial', sets: ['mitigated', 'partial', 'steady'],
+          out: `horizontalpodautoscaler.autoscaling/search-api patched`,
+          note: 'The flapping stops and replicas settle at 14, but each pod still gets 50 ms of CPU per 100 ms. p99 improves and still breaches. The next helm upgrade reverts this too.'},
+        {id: 'scale', keys: ['kubectl', 'scale'], cmd: 'kubectl scale deployment/search-api -n search --replicas=40', desc: 'Change the replica count', t: 2, tag: 'risky', harm: true, burst: 3000,
+          out: `deployment.apps/search-api scaled`,
+          note: 'The HPA owns the replica count. Within 15 s it computed a size from utilisation and, with a 0 s scale-down window, cut you back to 7. Meanwhile 34 cold pods started, warmed their caches for a few seconds and were killed, and the cluster autoscaler added nodes you will pay for. Per-pod throttling never changed.'},
+        {id: 'delete-hpa', keys: ['kubectl', 'delete', 'hpa'], cmd: 'kubectl delete hpa search-api -n search', desc: 'Delete the autoscaler', t: 1, tag: 'risky', harm: true, rate: 1.4, sets: ['nohpa'],
+          out: `horizontalpodautoscaler.autoscaling "search-api" deleted`,
+          note: 'Autoscaling is gone, and replicas freeze at whatever the last flap left: 6. As the peak climbs, every pod runs hotter and throttles more. The flapping stopped. So did the capacity.'},
+        {id: 'restart', keys: ['kubectl', 'rollout', 'restart'], cmd: 'kubectl rollout restart deployment/search-api -n search', desc: 'Restart all pods', t: 2, tag: 'risky', burst: 900,
+          out: `deployment.apps/search-api restarted`,
+          note: 'Every pod is replaced with the same 500m limit, and each new pod starts with a cold cache. The flapping continues. You paid for a latency spike and reset nothing.'}
+      ],
+      cause: {options: [
+        'Chart 2.9.0 cut the CPU limit to 500m, so bursts use up the 50 ms-per-100 ms CFS quota and requests stall while average CPU looks low. It also set scale-down stabilisation to 0, so the HPA flaps and keeps adding cold pods.',
+        'The nodes run out of CPU at the morning peak.',
+        'A memory leak causes long garbage-collection pauses.',
+        'The HPA target of 60% is too high, so it scales up too late.'
+      ], answer: 0},
+      followup: {options: [
+        'Set CPU limits equal to requests on every service, so every pod gets Guaranteed QoS.',
+        'Pin the HPA at 30 replicas.',
+        'For latency-sensitive services, size CPU requests from measured usage and leave CPU limits off or well above bursts; alert on throttled-period ratio next to latency; keep a scale-down stabilisation window; and pilot resource changes on one service, with throttling data, before rolling them wider.',
+        'Rewrite search-api in Go.'
+      ], answer: 2, why: 'Average CPU said 45% while 38% of periods were throttled, so the alert has to measure what stalls requests. Requests drive scheduling and the HPA; a CPU limit only caps bursts, and for a latency-sensitive service a tight cap turns bursts into stalls. Guaranteed QoS everywhere would spread this incident to every service, and a pinned HPA pays for the peak all day.'},
+      expert: {
+        path: [
+          ['dash', 'p99 is 1.4 s, p50 is 38 ms, CPU averages 45%, and replicas are a saw blade. Something stalls requests intermittently.'],
+          ['hpa', 'The HPA rescales every ~3 minutes with a 0 s scale-down window: each scale-up adds cold pods, each scale-down removes warm ones.'],
+          ['cpustat', '38% of 100 ms periods throttled. The quota is stalling requests, not the node, and averages hide it.'],
+          ['history', 'What changed? Only the chart, yesterday at 17:05, and this is its first peak.'],
+          ['gitlog', 'One commit explains both mechanisms: CPU limit 2 → 500m and scale-down window 300 → 0.'],
+          ['rollback', 'Roll back to revision 40: known-good values in one reviewed step, rolled out with surge.'],
+          ['dash', 'Verify: p99 back under 500 ms and replicas steady.'],
+          ['cpustat', 'Confirm on the mechanism too: nr_throttled has stopped climbing. Then take the numbers to the FinOps pilot before it reaches other services.']
+        ],
+        update: '09:52 UTC: Mitigated. From about 09:05, product search was intermittently slow during the morning peak: 1 to 2% of searches took over half a second, some over 2 seconds. A cost-saving configuration change shipped yesterday capped how much processing power each search server could use in short bursts and made autoscaling unstable. We reverted it at 09:48 and search latency is back to normal. Next: re-plan the cost change with measurements. Next update at 12:00.',
+        mechanism: 'The kernel enforces a CPU limit with CFS bandwidth control: 500m means 50 ms of CPU time per 100 ms period, shared by every thread in the container. A Node process has more threads than its event loop, so a burst of ranking, gzip and garbage collection can spend the quota early in a period, and then every thread waits until the next one. A one-minute average of 45% hides 100 ms windows at 100%. The HPA amplified it: with a 0 s scale-down window it removed pods on every dip, the survivors ran hotter and throttled more, and each scale-up added cold pods.',
+        trap: 'Scaling to 40 replicas looks like adding CPU, but the HPA owns the replica count and takes it back within seconds, and the new pods arrive cold. Deleting the HPA freezes replicas wherever the last flap left them. Neither changes the 50 ms each pod gets per period, which is what stalls requests.',
+        staff: 'Know what each resource setting does. Requests drive scheduling and autoscaling; CPU limits only cap bursts, and they cost latency when they bite. Measure throttling (nr_throttled ÷ nr_periods) next to latency before changing limits, and roll resource changes like code: one service first, with a metric to watch and a rollback ready.',
+        interview: 'Kubernetes resource questions come up constantly: requests vs limits, QoS classes, CFS quota and throttling, and how the HPA computes desired replicas (ceil of current × utilisation ÷ target) with stabilisation windows. A strong answer separates the cost argument from the latency argument and says what you would measure.'
       }
     }
   ]};

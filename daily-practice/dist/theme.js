@@ -7,7 +7,7 @@
   function apply(theme) {
     html.setAttribute('data-theme', theme);
     var meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute('content', theme === 'light' ? '#f6f7fb' : '#0a0d14');
+    if (meta) meta.setAttribute('content', theme === 'light' ? '#f3f1ea' : '#0b0c0e');
   }
   apply(read());
   window.SQTheme = {

@@ -167,3 +167,46 @@ The company, services and incidents are fictional.
 1. Add a mentor mode that exports a shift timeline for review.
 2. Add shifts for TLS/cert-manager expiry, DNS (ndots) amplification, HPA flapping and a cross-region failover with a stale replica.
 3. Add a timed "interview mode" that replays a shift as a 30-minute debugging interview with spoken-style prompts.
+
+## Real-world skills, a clearer Today and a new theme (6 December 2026)
+
+**Findings.**
+
+1. Practice covered incidents and judgment well, but not the two things engineers do most often on a normal working day: reviewing code and reading dashboards. Most incidents ship through a pull request that looked fine, and most on-call decisions start from a few panels, not a terminal.
+2. Today stacked six blocks (welcome, three loop cards, a second hero for the same mission, a lab callout, the workspace and four sidebar cards), so the next step was not obvious.
+3. The indigo theme was clean but generic. It did not feel like the work, and status colours competed with the brand colour.
+4. Learners could not see how practice maps to a real job or to interview loops.
+
+**Changes.**
+
+| Problem | Change | What the learner now produces |
+|---|---|---|
+| No code-review practice | **Review queue** (`#review`): ten realistic pull requests (NestJS, SQL migrations, Kubernetes YAML, Terraform, Pub/Sub, an LLM feature, request logging). Each hides blocker, major or minor issues and one or more decoys. One PR is good and should be approved with a non-blocking question. | Flagged lines, a verdict and the review comment they would post, then a comparison with a staff engineer’s comments, the incident each issue would cause, the fix, the interview angle and a task to try at work |
+| No dashboard reading | **Read the graph** (`#signals`): twelve two-minute rounds with simulated panels for real failure shapes (OOM sawtooth, deploy step, tail without CPU, cold cache, stuck queue, metastable retries, disk runway, seasonal false alarm, CFS throttling, one bad pod, NAT port exhaustion, burn rate). Option order is shuffled per round. | A first answer and its time, then the highlighted tell, the next query to run and the common misread |
+| No link from practice to the job | **Job readiness** (`#ready`): twelve responsibilities (triage, containers, dashboards, code review, safe changes, dependency safety, data systems, cloud basics, incident leadership, decisions, capacity, AI features), each with its reps, the interview loops it feeds and one way to prove it on a real system | A visible map of what they could own on Monday, and the real-world evidence still missing |
+| Too many competing blocks on Today | A header with a daily meter (n/4, streak, rank, readiness), a **four-step loop** (warm-up graph, mission, staff rep, then an on-call page or a PR review on alternating days) with exactly one *Up next*, the mission header inside its card, and side quests below | One obvious next action |
+| Generic look | **Control room** theme (graphite, pager amber, signal green/red, dot grid) and a warm **field notebook** Day shift. Self-hosted Space Grotesk, Inter and JetBrains Mono (SIL OFL, in `fonts/`). Text on the accent uses its own token, so contrast holds in both themes | — |
+| Shift coverage | Three new on-call shifts (see the README) | — |
+
+**Scoring.** A review scores 100: issues caught, weighted by severity (blocker 3, major 2, minor 1), 60 points; the verdict 20 (6 for “comment” when changes were needed); precision 20, minus 8 per decoy and 3 per unrelated line flagged. A flag within two lines of an issue counts toward it. Three stars at 85. XP is 30 + 0.5 × score. A graph read earns 10 XP, plus 10 if the first answer is right, plus 5 if it is right within 30 seconds. First attempts are kept; retries are practice.
+
+**Charts.** The graph panels follow the dataviz method: 2 px lines, hairline grids, a legend for two or more series plus end labels where they do not collide, a crosshair tooltip, a data table under every panel, a text alternative on every SVG, and a “simulated data” note. The series palette (blue, orange, aqua) passed the palette validator in both modes against the real chart surfaces. Light mode is below 3:1 for two hues, so visible labels and the table are required, and present. Panels inside the dark heroes keep dark tokens in both themes.
+
+**Accuracy notes.** The mechanics are standard and checkable:
+
+- a plain `CREATE INDEX` blocks writes, and `CONCURRENTLY` avoids that
+- a constant column default has been metadata-only since Postgres 11
+- under `volatile-lru`, only keys with a TTL are evictable
+- `KEYS` is O(N) on a single-threaded server
+- acking a Pub/Sub message before processing gives at-most-once delivery
+- liveness probes that check dependencies restart every pod together
+- a V8 old-space size above the container limit ends in an OOM kill (exit 137)
+- a `replicas` field fights an HPA when the manifest is re-applied
+- Cloud SQL deletes automated backups with the instance by default
+- multi-window burn-rate alerts page at about 14.4× over an hour and 6× over six hours
+- CFS quotas are enforced per 100 ms period
+- Cloud NAT ports are allocated per VM and limit concurrent connections to the same destination
+
+The code and companies are fictional.
+
+**Boundaries.** A review rep trains the reading. It does not replace reviewing real pull requests with a senior engineer who can tell you which comments mattered. Each PR ends with a concrete task to do at work, and each readiness item with a “prove it for real” step for that reason.

@@ -15,7 +15,10 @@
     workplace: '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 13h18"/>',
     sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
     moon: '<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>',
-    book: '<path d="M12 5c-3-2-7-2-10-1v15c3-1 7-1 10 1 3-2 7-2 10-1V4c-3-1-7-1-10 1zm0 0v15"/>'
+    book: '<path d="M12 5c-3-2-7-2-10-1v15c3-1 7-1 10 1 3-2 7-2 10-1V4c-3-1-7-1-10 1zm0 0v15"/>',
+    review: '<circle cx="6" cy="6" r="2.2"/><circle cx="6" cy="18" r="2.2"/><circle cx="18" cy="18" r="2.2"/><path d="M6 8.2v7.6M18 15.8V10a3 3 0 0 0-3-3h-4m2-2.5L10.5 7 13 9.5"/>',
+    signals: '<path d="M3 3v18h18"/><path d="m7 15 4-5 3 3 5-6"/>',
+    ready: '<circle cx="12" cy="12" r="9"/><path d="m8 12.5 2.8 2.8L16.5 9"/>'
   };
   const icon = name => '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">' + (icons[name] || icons.book) + '</svg>';
   const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -26,11 +29,12 @@
   let state = M.visit(loaded.state), readBlocked = !!loaded.error, storageFailed = !!loaded.error;
   const fieldGuide = window.SQField;
   const service = window.SQService, rollout = window.SQRollout;
-  const views = ['today','oncall','mindset','drills','decisions','service','roadmap','progress','field','system','workplace'];
-  const navGroups = [['Practice', ['today','oncall','mindset','drills','decisions']], ['Your path', ['service','roadmap','progress']], ['Reference', ['field','system','workplace']]];
-  const navLabels = {today:'Today',oncall:'On-call sim',mindset:'Staff mindset',drills:'Incident room',decisions:'Decision desk',service:'Service journey',roadmap:'Roadmap',progress:'Progress',field:'Field guide',system:'System map',workplace:'At work'};
-  const mind = window.SQMindset, oc = window.SQOncall;
-  const validRoute = route => views.includes(route) || route === 'rollout' || service.isRoute(route) || fieldGuide.isWeek(route) || mind.isRoute(route) || oc.isRoute(route);
+  const views = ['today','oncall','review','signals','mindset','drills','decisions','ready','service','roadmap','progress','field','system','workplace'];
+  const navGroups = [['Practice', ['today','oncall','review','signals','mindset','drills','decisions']], ['Your path', ['ready','service','roadmap','progress']], ['Reference', ['field','system','workplace']]];
+  const navLabels = {today:'Today',oncall:'On-call sim',review:'Review queue',signals:'Read the graph',mindset:'Staff mindset',drills:'Incident room',decisions:'Decision desk',ready:'Job readiness',service:'Service journey',roadmap:'Roadmap',progress:'Progress',field:'Field guide',system:'System map',workplace:'At work'};
+  const mind = window.SQMindset, oc = window.SQOncall, rv = window.SQReview, sg = window.SQSignals, rd = window.SQReadiness;
+  const validRoute = route => views.includes(route) || route === 'rollout' || service.isRoute(route) || fieldGuide.isWeek(route) || mind.isRoute(route) || oc.isRoute(route) || rv.isRoute(route) || sg.isRoute(route);
+  const isToday = iso => !!iso && new Date(iso).toDateString() === new Date().toDateString();
   const prefs = {
     get(key) { try { return storage.getItem('staffquest.' + key); } catch { return null; } },
     set(key, value) { try { storage.setItem('staffquest.' + key, value); } catch { /* preference only */ } }
@@ -60,12 +64,12 @@
   // Practice momentum: XP, a practice rank, a streak and badges. Computed from records; measures reps, not competence.
   const ranks = [['Intern',0],['Junior engineer',150],['Engineer',500],['Senior engineer',1200],['Staff engineer',2500],['Principal engineer',4000]];
   function momentum(stats) {
-    const ops = window.SQOps.snapshot(), ms = mind.stats(), os = oc.stats();
+    const ops = window.SQOps.snapshot(), ms = mind.stats(), os = oc.stats(), rs = rv.stats(), ss = sg.stats();
     const runs = ops.runs.filter(r => r.completedAt), decisions = Object.values(ops.decisions || {}).filter(r => r && r.first && r.first.submittedAt);
-    const xp = stats.done * 20 + stats.firstCorrect * 5 + runs.length * 40 + decisions.length * 50 + ms.xp + os.xp;
+    const xp = stats.done * 20 + stats.firstCorrect * 5 + runs.length * 40 + decisions.length * 50 + ms.xp + os.xp + rs.xp + ss.xp;
     let r = 0; while (r < ranks.length - 1 && xp >= ranks[r + 1][1]) r++;
     const next = ranks[r + 1], floor = ranks[r][1];
-    const days = new Set([...Object.values(state.entries).map(e => e.completedAt), ...runs.map(x => x.completedAt), ...decisions.map(x => x.first.submittedAt)].filter(Boolean).map(d => String(d).slice(0, 10)).concat(ms.days, os.days));
+    const days = new Set([...Object.values(state.entries).map(e => e.completedAt), ...runs.map(x => x.completedAt), ...decisions.map(x => x.first.submittedAt)].filter(Boolean).map(d => String(d).slice(0, 10)).concat(ms.days, os.days, rs.days, ss.days));
     let streak = 0; const day = new Date(); const key = d => d.toISOString().slice(0, 10);
     if (!days.has(key(day))) day.setUTCDate(day.getUTCDate() - 1);
     while (days.has(key(day))) { streak++; day.setUTCDate(day.getUTCDate() - 1); }
@@ -79,6 +83,12 @@
       ['Clean hands', 'Mitigate a shift with no risky actions.', os.clean],
       ['Under par', 'Mitigate a shift within its par time.', os.fast],
       ['Night watch', 'Finish all ' + os.total + ' on-call shifts.', os.done >= os.total],
+      ['First review', 'Submit a pull-request review.', rs.done >= 1],
+      ['Ship stopper', 'Catch a blocker in code review.', rs.blockers >= 1],
+      ['Full queue', 'Review every PR in the queue.', rs.done >= rs.total],
+      ['Signal reader', 'Read six graphs right the first time.', ss.correct >= 6],
+      ['Quick eye', 'Read a graph right in under 30 seconds.', ss.fast >= 1],
+      ['Ready for Monday', 'Practise every rep for six job responsibilities.', rd.summary().practised >= 6],
       ['Door keeper', 'Finish the reversible-decisions rep.', ms.done('reversibility')],
       ['Simplifier', 'Pick the simple design in “Reduce complexity”.', ms.perfect('reduce-complexity')],
       ['Back of the envelope', 'Nail an estimate rep.', ms.perfect('quantify') || ms.perfect('premature-optimisation')],
@@ -98,11 +108,11 @@
   function focusMain() { document.getElementById('main')?.focus({preventScroll:true}); window.scrollTo({top:0,behavior:'instant'}); }
   function header(stats) {
     const phase = fieldGuide.isWeek(view) ? Math.floor((Number(view.slice(6)) - 1) / 6) : Math.floor(state.cursor / 30);
-    const activeView = fieldGuide.isWeek(view) ? 'field' : mind.isRoute(view) ? 'mindset' : oc.isRoute(view) ? 'oncall' :
+    const activeView = fieldGuide.isWeek(view) ? 'field' : mind.isRoute(view) ? 'mindset' : oc.isRoute(view) ? 'oncall' : rv.isRoute(view) ? 'review' : sg.isRoute(view) ? 'signals' :
       service.isRoute(view) || view === 'rollout' ? 'service' : view;
     const m = momentum(stats), dark = theme() !== 'light';
-    const navButton = key => '<button data-view="' + key + '" class="' + (activeView === key ? 'active' : '') + '"' + (activeView === key ? ' aria-current="page"' : '') + '>' + icon(key) + '<span>' + navLabels[key] + '</span>' + (key === 'oncall' && !oc.stats().done ? '<span class="new">NEW</span>' : '') + '</button>';
-    return '<div class="shell"><aside class="sidebar"><div class="brand"><span class="brand-mark">SQ</span>StaffQuest</div><div class="brand-sub">Production · Staff · Interviews</div><nav class="nav" aria-label="Main navigation">' +
+    const navButton = key => '<button data-view="' + key + '" class="' + (activeView === key ? 'active' : '') + '"' + (activeView === key ? ' aria-current="page"' : '') + '>' + icon(key) + '<span>' + navLabels[key] + '</span>' + ((key === 'review' && !rv.stats().done) || (key === 'signals' && !sg.stats().done) ? '<span class="new">NEW</span>' : '') + '</button>';
+    return '<div class="shell"><aside class="sidebar"><div class="brand"><span class="brand-mark">SQ</span>StaffQuest</div><div class="brand-sub">Production engineering gym</div><nav class="nav" aria-label="Main navigation">' +
       navGroups.map(([label, keys]) => '<div class="nav-group" aria-hidden="true">' + label + '</div>' + keys.map(navButton).join('')).join('') +
       '</nav>' + rankNote(stats) + '</aside><div class="main-wrap"><header class="topbar"><span class="location">' + esc(D.phases[phase]) + '</span><span class="topbar-right">' +
       (m.streak ? '<span class="chip fire" title="Practice streak">🔥 ' + m.streak + '-day streak</span>' : '') + '<span class="chip xp" title="Practice XP">⚡ ' + m.xp + ' XP · ' + esc(m.rank) + '</span>' +
@@ -115,32 +125,59 @@
     const week = Math.floor(state.cursor / 5), weekday = state.cursor % 5, unit = D.units[week], item = M.entry(state,state.cursor);
     const questions = currentQuestions(), checked = questions.every(q => item.answers[q.key]);
     const done = {learn:item.learned,practice:item.practiced,check:checked,log:!!item.completedAt};
-    return welcome() + '<div class="page-intro today-heading"><div><div class="eyebrow muted">' + esc(D.phases[Math.floor(week / 6)]) + '</div><h1>Today’s practice</h1><p class="muted">One mechanism, one judgment rep, one page. About an hour, and every rep leaves evidence.</p></div><span class="pill blue">Week ' + (week+1) + ' · Day ' + (weekday+1) + '</span></div>' +
-      loop(unit, week, weekday, item) +
+    const steps = dailySteps(unit, week, weekday, item);
+    return welcome(steps) + todayHead(week, weekday, steps) + loop(steps) +
       (item.completedAt ? '<div class="success"><strong>Field note complete.</strong> You can revisit it anytime. <button class="btn small" data-action="next">Choose next mission</button></div>' : '') +
-      '<section class="hero"><div class="eyebrow">' + esc(unit.area) + ' / ' + esc(dayLabels[weekday]) + '</div><h2>' + esc(unit.hook) + '</h2><p>' + esc(unit.title) + '</p><div class="hero-meta"><span>About ' + dayTimes[weekday] + ' min</span><span>Existing resources · manual progress</span>' + ([5,11,17,23].includes(week) && weekday===4 ? '<span>Checkpoint week</span>' : '') + '</div></section>' +
       ((week === 0 && weekday < 2) || (week === 9 && weekday === 1) ? '<div class="callout starter-lab"><strong>Run your first API incident</strong><p>Use your hands-on slot to send real requests, inspect Redis, and prove that a repeated checkout creates one order.</p><a class="btn small" href="guides/checkout-lab.html">Open the lab</a></div>' : '') +
       (week===10 && weekday===1 ? '<div class="callout starter-lab"><strong>Trace a receipt after a worker crash</strong><p>Inspect what persisted and prove safe replay with a real local database.</p><a class="btn small" href="guides/order-worker.html">Open the worker lab</a></div>' : '') +
-      '<div class="workspace" id="mission"><section class="card" aria-label="Daily mission"><div class="steps" role="tablist" aria-label="Mission steps">' +
+      '<div class="workspace" id="mission"><section class="card mission-card" aria-label="Daily mission"><header class="mission-head"><div><div class="eyebrow">Daily mission · ' + esc(unit.area) + ' / ' + esc(dayLabels[weekday]) + '</div><h2>' + esc(unit.hook) + '</h2><p class="muted">' + esc(unit.title) + ' · about ' + dayTimes[weekday] + ' min' + ([5,11,17,23].includes(week) && weekday===4 ? ' · checkpoint week' : '') + '</p></div><span class="xp-tag">+20 XP</span></header><div class="steps" role="tablist" aria-label="Mission steps">' +
       ['learn','practice','check','log'].map((key,n) => '<button class="step ' + (step===key?'active ':'') + (done[key]?'done':'') + '" role="tab" aria-selected="' + (step===key) + '" aria-controls="step-panel" id="tab-' + key + '" data-step="' + key + '"><span class="step-num">' + (done[key]?'✓':n+1) + '</span>' + ({learn:'Learn',practice:'Practise',check:'Check',log:'Log'}[key]) + '</button>').join('') +
       '</div><div class="card-body" id="step-panel" role="tabpanel" aria-labelledby="tab-' + step + '">' + panel(unit,item,weekday,questions) + '</div></section>' +
-      '<aside class="aside"><section class="card"><div class="card-body"><span class="aside-title">Today’s finish line</span><ul class="checklist">' +
+      '<aside class="aside"><section class="card"><div class="card-body"><span class="aside-title">Mission finish line</span><ul class="checklist">' +
       [['learn','Explain the core idea'],['practice','Attempt the task'],['check','Try the short check'],['log','Keep a useful note']].map(([key,label]) => '<li class="' + (done[key]?'yes':'') + '"><span class="tick">' + (done[key]?'✓':'') + '</span>' + label + '</li>').join('') +
-      '</ul></div></section><section class="card"><div class="card-body"><span class="aside-title">Go deeper</span><h3>Know the system behind it.</h3><p class="small muted">Internals, known failure points, tools, and how the platform fits together.</p><p><a class="btn small" href="#'+fieldGuide.weekRoute(week+1)+'">Open this week’s field guide</a></p><p>'+out('guides/platform-map.html','Map the company platform','btn small')+'</p>'+out('guides/index.html','Open the field manual','btn small')+'</div></section><section class="card"><div class="card-body"><span class="aside-title">Interview transfer</span><h3>Explain your reasoning.</h3><p class="small muted">' + esc(unit.decision) + '</p><p class="small muted">Practise one timed coding problem each week. Name your assumptions. Compare an alternative. Say what evidence would change your mind.</p><a href="guides/interview-prep.html">Interview practice guide</a></div></section><section class="card"><div class="card-body"><span class="aside-title">Keep it honest</span><p class="small muted" style="margin:10px 0 0">Reading, simulation, and hands-on work count as different practice. Record what you actually did. Mistakes are useful.</p></div></section></aside></div>' +
-      '<div class="phase-head"><h2>Your long game</h2><span class="pill">10 chapters</span></div>' + service.teaser();
+      '</ul><p class="small muted aside-note">Reading, simulation and hands-on work are different kinds of practice. Record what you actually did; mistakes are useful.</p></div></section><section class="card"><div class="card-body"><span class="aside-title">Go deeper</span><h3>Know the system behind it.</h3><p class="small muted">Internals, known failure points, tools, and how the platform fits together.</p><p><a class="btn small" href="#'+fieldGuide.weekRoute(week+1)+'">Open this week’s field guide</a></p><p>'+out('guides/platform-map.html','Map the company platform','btn small')+'</p>'+out('guides/index.html','Open the field manual','btn small')+'</div></section><section class="card"><div class="card-body"><span class="aside-title">Interview transfer</span><h3>Explain your reasoning.</h3><p class="small muted">' + esc(unit.decision) + '</p><p class="small muted">Practise one timed coding problem each week. Name your assumptions, compare an alternative, and say what evidence would change your mind.</p><a href="guides/interview-prep.html">Interview practice guide</a></div></section></aside></div>' +
+      quests() + '<div class="phase-head"><h2>Your long game</h2><span class="pill">10 chapters</span></div>' + service.teaser();
   }
-  function welcome() {
+  // Today's loop: a two-minute warm-up, the daily mission, one staff rep, then a page or a pull request (alternating days).
+  function dailySteps(unit, week, weekday, item) {
+    const ocRuns = oc.snapshot().runs, rvRuns = rv.snapshot().runs, sgRounds = sg.snapshot().rounds;
+    const readToday = sg.rounds.find(r => sgRounds[r.id] && sgRounds[r.id].first && isToday(sgRounds[r.id].first.at));
+    const graph = readToday || sg.daily(state.cursor);
+    const rep = mind.daily(week), repDone = !!rep && mind.stats().done(rep.id);
+    const shiftToday = oc.shifts.find(s => ocRuns[s.id] && ocRuns[s.id].first && isToday(ocRuns[s.id].first.at));
+    const prToday = rv.prs.find(p => rvRuns[p.id] && rvRuns[p.id].first && isToday(rvRuns[p.id].first.at));
+    const nxShift = oc.next(), nxPr = rv.next();
+    const steps = [{key: 'warmup', label: 'Warm-up · 2 min', title: graph.title, sub: 'Read the graph · ' + graph.service, href: '#signals-' + graph.id, done: !!readToday, xp: '+10–25 XP', cta: 'Read it', doneCta: 'See the tell'},
+      {key: 'mission', label: 'Daily mission · ' + dayTimes[weekday] + ' min', title: unit.hook, sub: unit.area + ' · ' + dayLabels[weekday], action: 'scroll-mission', done: !!item.completedAt, xp: '+20 XP', cta: 'Start the mission', doneCta: 'Review your note'}];
+    if (rep) steps.push({key: 'rep', label: 'Today’s staff rep · 8 min', title: rep.title, sub: rep.kind === 'call' ? rep.question : rep.move, href: '#mindset-' + rep.id, done: repDone, xp: '+30–50 XP', cta: 'Make the call', doneCta: 'Review the analysis'});
+    const usePr = !shiftToday && (prToday || (nxPr && (state.cursor % 2 === 1 || !nxShift)));
+    if (usePr) { const pr = prToday || nxPr; steps.push({key: 'review', label: 'Code review · ~' + pr.minutes + ' min', title: pr.title, sub: pr.repo + ' · ' + pr.level + ' · find what would page someone', href: '#review-' + pr.id, done: !!prToday, xp: '+30–80 XP', cta: 'Review the PR', doneCta: 'See the staff review'}); }
+    else { const s = shiftToday || nxShift || oc.shifts[0]; steps.push({key: 'oncall', label: 'On-call shift · ~15 min · ' + oc.stats().done + '/' + oc.stats().total, title: nxShift || shiftToday ? s.page.title : 'All shifts done. Replay one and beat your first score.', sub: s.title + ' · ' + s.sev, href: '#oncall-' + s.id, done: !!shiftToday, xp: '+40–120 XP', cta: oc.isStarted(s.id) && !shiftToday ? 'Back to your shift' : 'Take the page', doneCta: 'See the debrief'}); }
+    return steps;
+  }
+  function todayHead(week, weekday, steps) {
+    const stats = M.stats(state, D.units), m = momentum(stats), n = steps.filter(x => x.done).length, ready = rd.summary();
+    return '<section class="today-head"><div><div class="eyebrow muted">Week ' + (week+1) + ' · Day ' + (weekday+1) + ' · ' + esc(D.phases[Math.floor(week / 6)]) + '</div><h1>Today’s practice</h1><p class="muted">Four short reps, about 75 minutes: read a graph, learn one mechanism, make one staff call, then take a page or review a pull request. Each one leaves evidence you can talk about.</p></div>' +
+      '<div class="card today-meter"><div class="oc-ring sm" style="--p:' + Math.round(n / steps.length * 100) + '"><strong>' + n + '/' + steps.length + '</strong><span>today</span></div><div class="today-meter-text"><strong>' + (m.streak ? '🔥 ' + m.streak + '-day streak' : n ? 'Streak started' : 'Start your streak today') + '</strong><span class="small muted">' + esc(m.rank) + ' · ' + m.xp + ' XP' + (m.next ? ' · ' + m.toNext + ' to ' + esc(m.next) : '') + '</span><div class="track"><i style="width:' + Math.round(m.progress * 100) + '%"></i></div><a class="small" href="#ready">Job readiness: ' + ready.practised + ' of ' + ready.total + ' practised →</a></div></div></section>';
+  }
+  function welcome(steps) {
     if (prefs.get('welcome') === 'dismissed') return '';
-    return '<section class="welcome" aria-label="How StaffQuest works"><button class="dismiss" data-action="dismiss-welcome" aria-label="Hide this introduction">×</button><div class="eyebrow">Welcome to StaffQuest</div><h2>Become the engineer people call when production breaks.</h2><p>Learn how real systems fail, practise the moves on realistic incidents, and build the judgment staff engineers use: simple, reversible, measured decisions. The same evidence becomes your interview stories.</p>' +
-      '<ol class="welcome-steps"><li><strong>1 · Daily mission</strong>Learn one mechanism, try it, check yourself, keep a note.</li><li><strong>2 · Staff rep</strong>Eight minutes of judgment. Commit your call before the expert analysis opens.</li><li><strong>3 · On-call shift</strong>Get paged, type real commands, mitigate, verify and debrief.</li></ol>' +
-      '<div class="backup"><a class="btn primary" href="#oncall-' + esc(oc.shifts[0].id) + '">Take your first page · 15 min</a><button class="btn" data-action="scroll-mission">Start today’s mission</button></div></section>';
+    return '<section class="welcome" aria-label="How StaffQuest works"><button class="dismiss" data-action="dismiss-welcome" aria-label="Hide this introduction">×</button><div class="eyebrow">Welcome to StaffQuest</div><h2>Become the engineer people call when production breaks.</h2><p>Practise the actual job, not trivia: read dashboards, catch incidents hiding in pull requests, take pages in a terminal that answers real commands, and make the calls staff engineers make. Short daily reps; every one leaves evidence for your next interview.</p>' +
+      '<ol class="welcome-steps"><li><strong>Warm-up · 2 min</strong>Read one dashboard and call what is happening.</li><li><strong>Daily mission</strong>One mechanism: learn it, try it, check yourself, keep a note.</li><li><strong>Staff rep</strong>Commit your call before the expert analysis opens.</li><li><strong>Page or PR</strong>Take an on-call shift, or review a pull request that hides an incident.</li></ol>' +
+      '<div class="backup"><a class="btn primary" href="' + esc(steps[0].href) + '">Start with a 2-minute warm-up</a><a class="btn" href="#oncall-' + esc(oc.shifts[0].id) + '">Take your first page · 15 min</a></div></section>';
   }
-  function loop(unit, week, weekday, item) {
-    const rep = mind.daily(week), repDone = !!rep && mind.stats().done(rep.id), nx = oc.next(), shift = nx || oc.shifts[0], os = oc.stats();
-    return '<div class="loop">' +
-      '<button class="card loop-card' + (item.completedAt ? ' done' : '') + '" data-action="scroll-mission"><span class="loop-top"><span class="loop-n">' + (item.completedAt ? '✓' : '1') + '</span><span class="xp">+20 XP</span></span><span class="eyebrow muted">Daily mission · ' + dayTimes[weekday] + ' min</span><strong>' + esc(unit.hook) + '</strong><span class="small muted">' + esc(unit.area) + ' · ' + esc(dayLabels[weekday]) + '</span><span class="go">' + (item.completedAt ? 'Review your note' : 'Start the mission') + ' →</span></button>' +
-      (rep ? '<a class="card loop-card' + (repDone ? ' done' : '') + '" href="#mindset-' + esc(rep.id) + '"><span class="loop-top"><span class="loop-n">' + (repDone ? '✓' : '2') + '</span><span class="xp">+30–50 XP</span></span><span class="eyebrow muted">Today’s staff rep · 8 min</span><strong>' + esc(rep.title) + '</strong><span class="small muted">' + esc(rep.kind === 'call' ? rep.question : rep.move) + '</span><span class="go">' + (repDone ? 'Review the analysis' : 'Make the call') + ' →</span></a>' : '') +
-      '<a class="card loop-card pager' + (nx ? '' : ' done') + '" href="#oncall-' + esc(shift.id) + '"><span class="loop-top"><span class="loop-n">' + (nx ? '3' : '✓') + '</span><span class="xp">+40–120 XP</span></span><span class="eyebrow muted">On-call shift · ~15 min · ' + os.done + '/' + os.total + '</span><strong>' + esc(nx ? shift.page.title : 'All shifts done. Replay one and beat your first score.') + '</strong><span class="small muted">' + esc(shift.title) + ' · ' + esc(shift.sev) + '</span><span class="go">' + (nx && oc.isStarted(nx.id) ? 'Back to your shift' : 'Take the page') + ' →</span></a></div>';
+  function loop(steps) {
+    const next = steps.findIndex(x => !x.done);
+    return '<ol class="loop" aria-label="Today’s loop">' + steps.map((x, i) => {
+      const cls = 'loop-step ' + (x.done ? 'done' : i === next ? 'next' : 'todo') + ' k-' + x.key;
+      const inner = '<span class="loop-top"><span class="loop-n">' + (x.done ? '✓' : i + 1) + '</span><span class="eyebrow muted">' + esc(x.label) + '</span></span><strong>' + esc(x.title) + '</strong><span class="small muted loop-sub">' + esc(x.sub) + '</span><span class="loop-foot"><span class="go">' + esc(x.done ? x.doneCta : x.cta) + ' →</span><span class="xp">' + esc(x.xp) + '</span></span>' + (i === next ? '<span class="up-next">Up next</span>' : '');
+      return '<li class="' + cls + '">' + (x.action ? '<button class="card loop-card" data-action="' + x.action + '">' + inner + '</button>' : '<a class="card loop-card" href="' + esc(x.href) + '">' + inner + '</a>') + '</li>';
+    }).join('') + '</ol>';
+  }
+  function quests() {
+    const rs = rv.stats(), ss = sg.stats(), os = oc.stats(), ready = rd.summary();
+    const q = [['review', 'Review queue', 'Find the incident hiding in a pull request.', rs.done + '/' + rs.total + ' reviewed', '#review'], ['signals', 'Read the graph', 'Two-minute dashboard reads.', ss.done + '/' + ss.total + ' read', '#signals'], ['oncall', 'On-call sim', 'Take the pager in a real-command terminal.', os.done + '/' + os.total + ' shifts', '#oncall'], ['decisions', 'Decision desk', 'Open-ended cases with expert reviews.', 'Judgment', '#decisions'], ['ready', 'Job readiness', 'What you could own on Monday.', ready.practised + '/' + ready.total + ' practised', '#ready']];
+    return '<div class="phase-head"><h2>More ways to practise</h2><span class="pill">Pick a side quest</span></div><div class="quests">' + q.map(([k, t, d, meta, href]) => '<a class="card quest" href="' + href + '"><span class="quest-icon">' + icon(k) + '</span><strong>' + esc(t) + '</strong><span class="small muted">' + esc(d) + '</span><span class="quest-meta">' + esc(meta) + '</span></a>').join('') + '</div>';
   }
   function panel(unit,item,weekday,questions) {
     if (step==='learn') return '<div class="lesson"><span class="eyebrow muted">The mechanism</span><h2 style="margin-top:8px">' + esc(unit.title) + '</h2>' + unit.lesson.map(p=>'<p>'+esc(p)+'</p>').join('') +
@@ -195,21 +232,24 @@
     const records=Object.entries(state.entries).filter(([,e])=>e.notes.trim() || e.completedAt).sort((a,b)=>String(b[1].updatedAt||'').localeCompare(String(a[1].updatedAt||'')));
     return '<div class="page-intro"><div><div class="eyebrow muted">Your evidence, over time</div><h1>Small reps. Better judgment.</h1><p class="muted">A record of what you tried, what you learned, and what still needs work.</p></div><button class="btn primary" data-view="today">Continue learning</button></div><div class="stats">'+
       [[stats.done,'Missions complete'],[(stats.minutes/60).toFixed(1)+'h','Time you recorded'],[stats.handsOn,'Hands-on attempts'],[stats.questions?Math.round(stats.firstCorrect/stats.questions*100)+'%':'—','First-answer recall']].map(([n,label])=>'<div class="card stat"><strong>'+n+'</strong><span>'+label+'</span></div>').join('')+'</div>' +
-      '<section class="card card-body" style="margin-bottom:24px"><h2>Keep your notebook yours.</h2><p class="muted">Daily notes, staff mindset reps, incident debriefs, decision practice, and workplace evidence stay in this browser and are included in your backup. Clearing browser data removes them. Export regularly; import a backup to move to another browser or device.</p><div class="backup"><button class="btn primary" data-action="export">Export backup</button><button class="btn" data-action="import">Import backup</button><button class="btn" data-action="journal">Download learning journal</button><input class="hidden" id="import-file" type="file" accept=".json,application/json"></div><p class="small muted" style="margin:14px 0 0">Recall uses the first answer in each mission; retries keep their history. Repeated concepts are practice, not an unseen exam. Notes and hands-on work are self-reported.</p></section>' +
-      momentumCard(stats) + oc.summary() + mind.summary() + window.SQOps.summary()+'<h2>Your field notes</h2>' + (records.length ? records.map(([key,item])=>{
+      '<section class="card card-body" style="margin-bottom:24px"><h2>Keep your notebook yours.</h2><p class="muted">Daily notes, staff mindset reps, on-call shifts, code reviews, graph reads, incident debriefs, decision practice, and workplace evidence stay in this browser and are included in your backup. Clearing browser data removes them. Export regularly; import a backup to move to another browser or device.</p><div class="backup"><button class="btn primary" data-action="export">Export backup</button><button class="btn" data-action="import">Import backup</button><button class="btn" data-action="journal">Download learning journal</button><input class="hidden" id="import-file" type="file" accept=".json,application/json"></div><p class="small muted" style="margin:14px 0 0">Recall uses the first answer in each mission; retries keep their history. Repeated concepts are practice, not an unseen exam. Notes and hands-on work are self-reported.</p></section>' +
+      momentumCard(stats) + '<a class="card ready-link" href="#ready"><span class="quest-icon">' + icon('ready') + '</span><span><strong>Job readiness · ' + rd.summary().practised + ' of ' + rd.summary().total + ' responsibilities practised</strong><span class="small muted">See what you could own on a real team, and how to prove it.</span></span><span class="go">Open →</span></a>' + oc.summary() + rv.summary() + sg.summary() + mind.summary() + window.SQOps.summary()+'<h2>Your field notes</h2>' + (records.length ? records.map(([key,item])=>{
         const day=Number(key.slice(1)),unit=D.units[Math.floor(day/5)];
         return '<article class="card journal"><div class="journal-meta"><span>Week '+(Math.floor(day/5)+1)+' · Day '+(day%5+1)+'</span><span>·</span><span>'+esc(dayLabels[day%5])+'</span><span>·</span><span>'+esc(item.mode)+'</span>'+(item.completedAt?'<span class="pill green">Complete</span>':'<span class="pill">Draft</span>')+'</div><h3>'+esc(unit.title)+'</h3><p>'+esc(item.notes || 'No learning note yet.')+'</p>'+(item.prediction?'<p class="small muted"><strong>Prediction:</strong> '+esc(item.prediction)+'</p>':'')+(item.resource?'<p class="small muted"><strong>Evidence / resource:</strong> '+esc(item.resource)+'</p>':'')+'<div class="actions"><span class="small muted">'+item.minutes+' min · '+esc(item.assistance)+'</span><button class="btn small" data-day="'+day+'">Revisit mission</button></div></article>';
       }).join(''):'<div class="card empty"><h3>Your first field note starts today.</h3><p class="muted">Try a mission, keep one useful observation, and it will appear here.</p><button class="btn primary" data-view="today">Open today’s mission</button></div>');
   }
   function momentumCard(stats) {
     const m = momentum(stats);
-    return '<section class="card card-body momentum" style="margin-bottom:24px"><div class="momentum-head"><div><span class="eyebrow muted">Practice rank</span><h2>' + esc(m.rank) + ' · ' + m.xp + ' XP</h2><p class="small muted">' + (m.next ? m.toNext + ' XP to ' + esc(m.next) + '. ' : '') + 'Missions 20 · first-try recall 5 · incident packet 40 · decision 50 · mindset rep 30–50 · on-call shift 40–120. Ranks count practice reps. They are not a job level, and they don’t replace reviewed work.</p></div><span class="pill">' + (m.streak ? '🔥 ' + m.streak + '-day streak' : 'Start a streak today') + '</span></div><div class="track"><i style="width:' + Math.round(m.progress * 100) + '%"></i></div><ul class="badges">' + m.badges.map(([name, how, got]) => '<li class="' + (got ? 'got' : '') + '" title="' + esc(how) + '"><span aria-hidden="true">' + (got ? '★' : '☆') + '</span><strong>' + esc(name) + '</strong><span class="small muted">' + esc(how) + '</span></li>').join('') + '</ul></section>';
+    return '<section class="card card-body momentum" style="margin-bottom:24px"><div class="momentum-head"><div><span class="eyebrow muted">Practice rank</span><h2>' + esc(m.rank) + ' · ' + m.xp + ' XP</h2><p class="small muted">' + (m.next ? m.toNext + ' XP to ' + esc(m.next) + '. ' : '') + 'Missions 20 · first-try recall 5 · incident packet 40 · decision 50 · mindset rep 30–50 · on-call shift 40–120 · PR review 30–80 · graph read 10–25. Ranks count practice reps. They are not a job level, and they don’t replace reviewed work.</p></div><span class="pill">' + (m.streak ? '🔥 ' + m.streak + '-day streak' : 'Start a streak today') + '</span></div><div class="track"><i style="width:' + Math.round(m.progress * 100) + '%"></i></div><ul class="badges">' + m.badges.map(([name, how, got]) => '<li class="' + (got ? 'got' : '') + '" title="' + esc(how) + '"><span aria-hidden="true">' + (got ? '★' : '☆') + '</span><strong>' + esc(name) + '</strong><span class="small muted">' + esc(how) + '</span></li>').join('') + '</ul></section>';
   }
   function renderView(stats) {
     if (service.isRoute(view)) return service.render(view);
     if (view === 'rollout') return rollout.render();
     if (mind.isRoute(view)) return mind.render(view);
     if (oc.isRoute(view)) return oc.render(view);
+    if (rv.isRoute(view)) return rv.render(view);
+    if (sg.isRoute(view)) return sg.render(view);
+    if (view === 'ready') return rd.render();
     if (view === 'field' || fieldGuide.isWeek(view)) return fieldGuide.render(view);
     if (view === 'roadmap') return roadmap(stats);
     if (view === 'progress') return progress(stats);
@@ -226,11 +266,13 @@
     const url=URL.createObjectURL(new Blob([text],{type})), a=document.createElement('a');
     a.href=url; a.download=name; document.body.append(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(url),1000);
   }
-  function exportBackup() { download('staffquest-notebook-'+M.localDate()+'.json',JSON.stringify({format:'staffquest-team',version:2,notebook:state,operations:window.SQOps.snapshot(),mindset:mind.snapshot(),oncall:oc.snapshot()},null,2),'application/json'); }
+  function exportBackup() { download('staffquest-notebook-'+M.localDate()+'.json',JSON.stringify({format:'staffquest-team',version:2,notebook:state,operations:window.SQOps.snapshot(),mindset:mind.snapshot(),oncall:oc.snapshot(),review:rv.snapshot(),signals:sg.snapshot()},null,2),'application/json'); }
   app.addEventListener('click',event=>{
     const target=event.target.closest('button'); if (!target) return;
     if (view === 'rollout' && rollout.handle(target,render)) return;
     if (oc.handle(target,render,notify)) return;
+    if (rv.handle(target,render,notify)) return;
+    if (sg.handle(target,render,notify)) return;
     if (mind.handle(target,render,notify)) return;
     if (window.SQOps.handle(target,render,notify)) return;
     if (target.dataset.view) { view=target.dataset.view; location.hash=view; errors=[]; render(); focusMain(); return; }
@@ -257,7 +299,7 @@
         if (!item.notes.trim()&&!item.completedAt) return;
         const day=Number(key.slice(1)); lines.push('## Week '+(Math.floor(day/5)+1)+', day '+(day%5+1)+' — '+D.units[Math.floor(day/5)].title,'',item.completedAt?'Completed':'Draft','Mode: '+item.mode+'; assistance: '+item.assistance+'; minutes: '+item.minutes,'','Prediction: '+item.prediction,'',item.notes,'','Evidence / resource: '+item.resource,'');
       });
-      lines.push(...oc.journal(), ...window.SQOps.journal(), ...mind.journal());
+      lines.push(...oc.journal(), ...rv.journal(), ...sg.journal(), ...window.SQOps.journal(), ...mind.journal());
       download('staffquest-journal-'+M.localDate()+'.md',lines.join('\n'),'text/markdown');
     }
   });
@@ -265,6 +307,7 @@
     if (view === 'rollout' && rollout.input(event.target,render)) return;
     if (fieldGuide.input(event.target)) return;
     if (oc.input(event.target)) return;
+    if (rv.input(event.target)) return;
     if (mind.input(event.target)) return;
     if(window.SQOps.input(event.target)) {
       const label = document.querySelector('[data-save-label]');
@@ -279,7 +322,7 @@
   app.addEventListener('input',updateField);
   app.addEventListener('change',async event=>{
     if (view === 'rollout' && rollout.input(event.target,render)) return;
-    if (event.target.dataset.field || event.target.dataset.work || event.target.dataset.judgmentField || event.target.dataset.mindField || event.target.dataset.ocField) { updateField(event); return; }
+    if (event.target.dataset.field || event.target.dataset.work || event.target.dataset.judgmentField || event.target.dataset.mindField || event.target.dataset.ocField || event.target.dataset.rvField) { updateField(event); return; }
     if (event.target.id!=='import-file'||!event.target.files[0]) return;
     const file=event.target.files[0];
     try {
@@ -291,8 +334,10 @@
       const operations=combined?window.SQOps.parse(raw.operations):null;
       const mindset=combined&&raw.mindset!==undefined?mind.parse(raw.mindset):null;
       const oncall=combined&&raw.oncall!==undefined?oc.parse(raw.oncall):null;
-      if ((Object.keys(state.entries).length||window.SQOps.hasRecords()||mind.hasRecords()||oc.hasRecords())&&!window.confirm('Replace this browser notebook with the selected backup? Export your current notebook first if you want to keep both.')) { event.target.value=''; return; }
-      const opsSaved=(operations?window.SQOps.restore(operations):true)&&(mindset?mind.restore(mindset):true)&&(oncall?oc.restore(oncall):true);
+      const review=combined&&raw.review!==undefined?rv.parse(raw.review):null;
+      const signals=combined&&raw.signals!==undefined?sg.parse(raw.signals):null;
+      if ((Object.keys(state.entries).length||window.SQOps.hasRecords()||mind.hasRecords()||oc.hasRecords()||rv.hasRecords()||sg.hasRecords())&&!window.confirm('Replace this browser notebook with the selected backup? Export your current notebook first if you want to keep both.')) { event.target.value=''; return; }
+      const opsSaved=(operations?window.SQOps.restore(operations):true)&&(mindset?mind.restore(mindset):true)&&(oncall?oc.restore(oncall):true)&&(review?rv.restore(review):true)&&(signals?sg.restore(signals):true);
       state=M.visit(restored); readBlocked=false; view='progress'; errors=[]; const saved=persist(); render(); notify(saved&&opsSaved?'Notebook restored.':'Restored in memory. Storage is unavailable; keep your backup.');
     } catch(error) { notify(error.message||'Could not import this backup. Your notebook was not changed.'); event.target.value=''; }
   });

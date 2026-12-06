@@ -73,6 +73,8 @@
       (lesson.decision ? '<section class="card card-body"><h2>Make a call</h2><p>Record your reasoning before opening the expert review.</p>' +
         '<button class="btn primary" data-view="decisions" data-open-judgment="' + esc(lesson.decision) + '">Try the decision case</button></section>' : '') +
       (root.SQOncall ? root.SQOncall.forWeek(week) : '') +
+      (root.SQReview ? root.SQReview.forWeek(week) : '') +
+      (root.SQSignals ? root.SQSignals.forWeek(week) : '') +
       (root.SQMindset ? root.SQMindset.forWeek(week) : '') +
       root.SQService.forWeek(week) +
       '<nav class="backup" aria-label="Adjacent weeks">' +
