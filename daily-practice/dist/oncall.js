@@ -157,6 +157,10 @@
   const starRow = n => '<span class="oc-stars" aria-label="' + n + ' of 3 stars">' + '★★★'.slice(0, n) + '<span>' + '★★★'.slice(n) + '</span></span>';
 
   // ---------- views ----------
+  // The learning path decides when each shift is recommended (see path.js). Every shift stays open as a preview.
+  const P = () => root.SQPath;
+  const ahead = s => !!P() && !P().reached(s);
+  const recommended = () => P() ? P().inOrder(shifts).find(s => !run(s.id).first && P().reached(s)) || null : next();
   const levelClass = {Starter: 'green', Core: 'blue', Advanced: 'hot'};
   function statusOf(s) {
     const r = run(s.id);
@@ -165,7 +169,7 @@
     if (r.endedAt !== null && !r.revealedAt) return '<span class="oc-status">Debrief pending</span>';
     return '<span class="oc-status">Not started</span>';
   }
-  const card = (s, i) => '<a class="card oc-card" href="#oncall-' + esc(s.id) + '"><div class="oc-card-top"><span class="pill ' + levelClass[s.level] + '">' + esc(s.level) + '</span><span class="oc-sev">' + esc(s.sev) + '</span>' + statusOf(s) + '</div><span class="oc-num">Shift ' + String(i + 1).padStart(2, '0') + '</span><h3>' + esc(s.title) + '</h3><p class="small muted">' + esc(s.service) + '</p><ul class="oc-skills">' + s.skills.map(k => '<li>' + esc(k) + '</li>').join('') + '</ul><span class="oc-par small muted">Par ' + s.par + ' min · ' + s.commands.length + ' commands</span></a>';
+  const card = (s, i) => '<a class="card oc-card" href="#oncall-' + esc(s.id) + '"><div class="oc-card-top"><span class="pill ' + levelClass[s.level] + '">' + esc(s.level) + '</span><span class="oc-sev">' + esc(s.sev) + '</span>' + (ahead(s) && !run(s.id).first ? '<span class="pill">From week ' + P().intro(s) + '</span>' : '') + statusOf(s) + '</div><span class="oc-num">Shift ' + String(i + 1).padStart(2, '0') + '</span><h3>' + esc(s.title) + '</h3><p class="small muted">' + esc(s.service) + '</p><ul class="oc-skills">' + s.skills.map(k => '<li>' + esc(k) + '</li>').join('') + '</ul><span class="oc-par small muted">Par ' + s.par + ' min · ' + s.commands.length + ' commands</span></a>';
 
   function next() { return shifts.find(s => !run(s.id).first) || null; }
   function stats() {
@@ -194,9 +198,9 @@
   }
 
   function home() {
-    const st = stats(), nx = next();
+    const st = stats(), nx = recommended(), first = P() ? P().inOrder(shifts)[0] : shifts[0];
     return '<section class="oc-hero"><div><div class="eyebrow">On-call simulator · ' + shifts.length + ' shifts</div><h1>Take the pager.</h1><p>Real commands, realistic output and a ticking incident clock. Find the cause, stop the bleeding, prove the recovery and write the status update. Then see how a staff engineer ran the same shift.</p><div class="backup">' +
-      (nx ? '<a class="btn primary" href="#oncall-' + esc(nx.id) + '">' + (run(nx.id).startedAt ? 'Resume' : 'Start') + ' · ' + esc(nx.title) + '</a>' : '<span class="pill green">All shifts complete</span>') + '</div></div>' +
+      (nx ? '<a class="btn primary" href="#oncall-' + esc(nx.id) + '">' + (run(nx.id).startedAt ? 'Resume' : 'Start') + ' · ' + esc(nx.title) + '</a>' : st.done < st.total ? '<span class="pill">Your first page is recommended from week ' + P().intro(first) + ', after the company map</span><a class="btn" href="#map">Open the company map</a><a class="btn" href="#oncall-' + esc(first.id) + '">Preview · ' + esc(first.title) + '</a>' : '<span class="pill green">All shifts complete</span>') + '</div></div>' +
       '<div class="oc-hero-term" aria-hidden="true"><div class="oc-term-bar"><i></i><i></i><i></i><span>oncall@acme-prod</span></div><pre><span class="p">$</span> kubectl get pods -n checkout\n<span class="d">NAME                READY  STATUS</span>\ncheckout-api-6c9b…  1/1    <span class="g">Running</span>\ncheckout-api-7d9f…  0/1    <span class="r">CrashLoopBackOff</span>\n<span class="p">$</span> kubectl rollout undo deploy/checkout-api\n<span class="g">deployment.apps/checkout-api rolled back</span>\n<span class="p">$</span> <span class="cursor"></span></pre></div></section>' +
       '<div class="oc-how">' + [['1', 'Get paged', 'Read the alert. Say your first hypothesis out loud.'], ['2', 'Investigate', 'Type real kubectl, redis-cli, psql and gcloud commands. Every command costs minutes.'], ['3', 'Mitigate and verify', 'Stop customer impact first, with the safest reversible move. Then prove it.'], ['4', 'Debrief', 'Name the cause, pick the prevention, write the update, compare with the expert.']].map(([n, t, d]) => '<div class="card oc-how-step"><span class="step-num">' + n + '</span><strong>' + t + '</strong><span class="small muted">' + d + '</span></div>').join('') + '</div>' +
       '<div class="stats">' + [[st.done + '/' + st.total, 'Shifts completed'], [st.avg === null ? '—' : st.avg, 'Average first score'], [st.commands, 'Commands in your toolbelt'], [st.xp, 'On-call XP']].map(([v, l]) => '<div class="card stat"><strong>' + v + '</strong><span>' + l + '</span></div>').join('') + '</div>' +
@@ -285,7 +289,7 @@
       '<h3>The mechanism</h3><p>' + esc(shift.expert.mechanism) + '</p><div class="mind-contrast"><div><span class="eyebrow">The trap</span><p>' + esc(shift.expert.trap) + '</p></div><div><span class="eyebrow">The staff move</span><p>' + esc(shift.expert.staff) + '</p></div></div>' +
       '<h3>Prevention</h3><p>' + (r.followup === shift.followup.answer ? '✓ ' : '') + '<strong>' + esc(shift.followup.options[shift.followup.answer]) + '</strong></p><p class="muted">' + esc(shift.followup.why) + '</p></section>' +
       '<section class="oc-updates"><div class="card card-body"><span class="aside-title">Your update</span><p class="ops-note">' + esc(r.update) + '</p></div><div class="card card-body"><span class="aside-title">Expert update</span><p>' + esc(shift.expert.update) + '</p><p class="small muted">Check yours for impact with numbers and times, current state, what was done, and when the next update comes.</p></div></section>' +
-      '<section class="card card-body oc-interview"><span class="aside-title">Interview transfer</span><p>' + esc(shift.expert.interview) + '</p><div class="backup">' + weeks.map(w => '<a class="btn small" href="#field-' + String(w).padStart(2, '0') + '">Field guide · week ' + w + '</a>').join('') + '</div></section>' +
+      '<section class="card card-body oc-interview"><span class="aside-title">Interview transfer</span><p>' + esc(shift.expert.interview) + '</p><div class="backup">' + weeks.map(w => '<a class="btn small" href="#field-' + String(w).padStart(2, '0') + '">Field guide · week ' + (root.SQPath ? root.SQPath.week(w) : w) + '</a>').join('') + '</div></section>' +
       '<div class="actions"><button class="btn" data-oc-action="retry" data-oc-id="' + esc(shift.id) + '">Run this shift again</button>' + (next() ? '<a class="btn primary" href="#oncall-' + esc(next().id) + '">Next shift · ' + esc(next().title) + '</a>' : '<a class="btn primary" href="#oncall">All shifts</a>') + '</div>';
   }
 
@@ -293,7 +297,8 @@
     const shift = byId[id], r = run(id), i = shifts.indexOf(shift);
     const head = '<div class="page-intro"><div><div class="eyebrow muted"><a href="#oncall">On-call</a> · Shift ' + String(i + 1).padStart(2, '0') + ' · ' + esc(shift.level) + '</div><h1>' + esc(shift.title) + '</h1><p class="muted">' + esc(shift.service) + ' · skills: ' + shift.skills.map(esc).join(', ') + '</p></div>' + statusOf(shift) + '</div>';
     if (!r.startedAt) {
-      return head + pager(shift, r) + '<div class="oc-pre">' + brief(shift) + '<section class="card card-body"><span class="aside-title">Before you touch the terminal</span><label class="field" for="oc-prediction">Your first hypothesis, and what would disprove it</label><textarea id="oc-prediction" data-oc-field="prediction" data-oc-id="' + esc(id) + '" maxlength="' + MAX_TEXT + '" placeholder="My first guess is… The command that would prove me wrong is…">' + esc(r.prediction) + '</textarea>' +
+      const early = ahead(shift) ? '<div class="callout"><strong>Preview: this shift is planned for week ' + P().intro(shift) + '.</strong><p class="small">It assumes the company map (weeks 1–4) and the topics before week ' + P().intro(shift) + '. Try it now if you are curious; use <code>help</code> and <code>hint</code> freely, and come back to it when the path reaches it.</p><div class="backup"><a class="btn small" href="#map">Open the company map</a></div></div>' : '';
+      return head + early + pager(shift, r) + '<div class="oc-pre">' + brief(shift) + '<section class="card card-body"><span class="aside-title">Before you touch the terminal</span><label class="field" for="oc-prediction">Your first hypothesis, and what would disprove it</label><textarea id="oc-prediction" data-oc-field="prediction" data-oc-id="' + esc(id) + '" maxlength="' + MAX_TEXT + '" placeholder="My first guess is… The command that would prove me wrong is…">' + esc(r.prediction) + '</textarea>' +
         '<ul class="oc-rules small"><li><strong>Every command costs simulated minutes.</strong> Customers feel each one until you mitigate.</li><li><strong>Some actions make it worse.</strong> Prefer the safest reversible move.</li><li><strong>Verify</strong> recovery after you mitigate. Hope is not a signal.</li><li><code>help</code> lists the tools. <code>hint</code> costs 4 points.</li></ul>' +
         '<button class="btn primary oc-ack" data-oc-action="start" data-oc-id="' + esc(id) + '">Acknowledge page and start the shift</button></section></div>';
     }

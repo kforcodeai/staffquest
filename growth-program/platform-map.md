@@ -1,12 +1,17 @@
 # How a Company's Platform Fits Together
 
-**Four journeys explain almost everything on a modern cloud platform:**
+**Seven journeys explain almost everything on a modern cloud platform:**
 1. How a request reaches the database and back.
 2. How a change reaches production.
 3. How a signal from code becomes a page to a person.
 4. How data moves from the product database into analytics.
+5. How an infrastructure change reaches the cloud.
+6. How a workload proves who it is to a cloud API.
+7. How a person gets, and loses, access to production.
 
-Every tool name (pod, Cloud NAT, Istio, Helm, Argo CD, Grafana, ClickHouse) has a place on one of these journeys. Learn the journeys first, and a new tool becomes "the thing at this step." Ten operational flows (failover, node loss, a 10× spike, secret rotation…) then show the journeys under stress.
+Every tool name (pod, Cloud NAT, Istio, Helm, Argo CD, Grafana, ClickHouse, Workload Identity, Privileged Access Manager) has a place on one of these journeys. Learn the journeys first, and a new tool becomes "the thing at this step." Ten operational flows (failover, node loss, a 10× spike, secret rotation…) then show the journeys under stress.
+
+This map is stage 1 of the learning path: weeks 1–4, practised in the app's [company map](../daily-practice/dist/index.html#map) before any terminal work. See [learning-progression.md](../docs/learning-progression.md). For every journey, ask the same five questions: who or what starts it, what identity it carries at each hop, which boundary it crosses (network, trust, project, team), who owns each hop, and what breaks it and what you would see.
 
 GCP names come first, with AWS and Azure equivalents where they differ. Definitions are in [glossary.md](glossary.md). Failure codes (F01–F36) refer to [failure-field-guide.md](failure-field-guide.md).
 
@@ -37,6 +42,44 @@ GCP names come first, with AWS and Azure equivalents where they differ. Definiti
 │                       alerting · PagerDuty / Opsgenie                                      │
 └───────────────────────────────────────────────────────────────────────────────────────────┘
 ```
+
+## How a large company lays it out
+
+The layers above exist inside a hierarchy. Permissions, billing, quotas and policies attach to it, so knowing it tells you where a grant lives and how far a mistake can spread.
+
+```text
+ORGANISATION  acme.example
+│  people sign in through SSO and belong to groups · org policies and IAM grants flow downward
+│
+├─ folder: shared-platform ·························· owned by the platform team
+│    ├─ project: acme-net-host       Shared VPC · subnets per region · firewall rules · Cloud NAT · DNS
+│    ├─ project: acme-delivery       Artifact Registry · CI service accounts · Terraform state
+│    └─ project: acme-observability  logs · metrics · traces · alert routing
+│
+├─ folder: prod ····································· staging mirrors it, smaller · dev is looser
+│    ├─ project: acme-prod
+│    │    └─ GKE cluster prod-us-central1 ··········· regional: nodes in 3 zones, grouped in node pools
+│    │         ├─ namespace checkout   Deployment checkout-api → pods
+│    │         │                        each pod runs as Kubernetes service account "checkout-api"
+│    │         │                        → Workload Identity → an IAM principal with narrow roles
+│    │         ├─ namespace orders     orders-service · fulfillment-worker
+│    │         └─ namespace agents     agent-runtime workers
+│    └─ project: acme-prod-data      Cloud SQL (Postgres) · Memorystore (Redis) · Pub/Sub · BigQuery
+│
+└─ PEOPLE AND OWNERSHIP
+     product teams own services and carry their pager · platform team owns clusters, CI/CD, paved paths
+     SRE owns SLOs and the incident process · security owns IAM policy, privileged access and audit
+```
+
+| Concept | GCP | AWS | Azure |
+|---|---|---|---|
+| Hierarchy | Organisation → folders → projects | Organization → OUs → accounts | Management groups → subscriptions → resource groups |
+| Shared network | Shared VPC (host and service projects) | Shared VPC through RAM, Transit Gateway | Hub-and-spoke VNets |
+| Pod-to-cloud identity | Workload Identity Federation for GKE | EKS Pod Identity / IRSA | Microsoft Entra Workload ID |
+| Just-in-time privileged access | Privileged Access Manager | IAM Identity Center with a temporary-elevation tool | Entra Privileged Identity Management |
+| CI without stored keys | Workload Identity Federation (OIDC) | IAM OIDC identity provider | Federated credentials |
+
+Why it is shaped this way: a project is the boundary for IAM, billing and quotas, so prod gets its own projects and a staging mistake cannot reach it. Shared infrastructure (network, registry, telemetry) lives in projects the platform team owns, and application teams attach to it.
 
 ---
 
@@ -190,6 +233,76 @@ Every extra store adds a failure mode, a consistency gap and an on-call burden. 
 
 ---
 
+## Journey 5: The life of an infrastructure change
+
+```text
+ engineer ─ pull request to the Terraform repository
+     ─► CI runs `terraform plan` and posts the diff: + create · ~ update in place · -/+ replace · - destroy
+     ─► policy checks (org policy, OPA/Conftest, cost) and a reviewer read the plan, not just the code
+     ─► merge ─► CI runs `terraform apply` as a deploy service account, with short-lived OIDC credentials
+     ─► the cloud API creates or changes the resource ─► Terraform state records what now exists
+     ─► drift detection later compares reality with state; manual "click-ops" changes show up as drift
+```
+
+| Step | What can break | How you check |
+|---|---|---|
+| Plan | A rename looks like destroy-and-create; a forced replacement of a database | Read every `-/+` and `must be replaced`; use `moved` blocks or `terraform state mv` |
+| Review | A firewall rule open to `0.0.0.0/0`; `roles/editor` for a job that reads one table | Policy checks; least-privilege review |
+| Apply | The deploy identity lacks a permission; a quota is exhausted halfway | CI logs; the plan and apply output; quota pages |
+| State | Two applies at once; a lost or stale state file | Remote state with locking |
+| Drift | Someone fixed prod by hand, and the next apply reverts it | Scheduled `terraform plan` with no changes expected |
+
+## Journey 6: A workload's identity
+
+```text
+ pod starts with serviceAccountName: checkout-api            (a Kubernetes service account)
+     ─► asks the GKE metadata server for credentials
+     ─► Workload Identity maps ns/checkout/sa/checkout-api to an IAM principal
+        (directly, or by acting as a Google service account through roles/iam.workloadIdentityUser)
+     ─► Google issues a short-lived access token: no key file anywhere
+     ─► the pod calls the Cloud Storage API with the token
+     ─► IAM checks the bucket's policy: roles/storage.objectViewer granted?
+     ─► Cloud Audit Logs record the principal, the permission and the decision
+```
+
+Two permission systems meet here, and engineers confuse them. **Kubernetes RBAC** decides actions on Kubernetes objects: list pods, read Secrets, apply a Deployment. **Cloud IAM** decides actions on cloud resources: buckets, databases, Pub/Sub. A 403 means first asking which of the two said no.
+
+| Step | What can break | How you check |
+|---|---|---|
+| Service account | No `serviceAccountName`, so the pod runs as `default` and no mapping applies | `kubectl get pod -o jsonpath='{.spec.serviceAccountName}'` |
+| Mapping | The workload moved namespace; the binding still names the old one | `gcloud iam service-accounts get-iam-policy` |
+| Grant | Missing role, or a role on the wrong resource | The resource's IAM policy; the audit log's `permission` and `granted` |
+| Keys | A downloaded key leaks and stays valid until disabled | `gcloud iam service-accounts keys list`; disable, investigate, move to Workload Identity |
+
+## Journey 7: A person's access
+
+```text
+ engineer signs in through SSO ─► group membership ─► standing roles (often read-only in prod)
+     ─► an incident needs a write action
+     ─► just-in-time request: entitlement, justification, incident link
+     ─► approval by another engineer (or automatic for low-risk entitlements)
+     ─► time-boxed grant, e.g. two hours ─► every action written to audit logs ─► the grant expires
+ break-glass: the documented emergency path when approval is impossible; using it alerts security
+```
+
+Standing privilege is a permanent risk: a stolen laptop or a typo in the wrong terminal can do whatever the account can. Just-in-time access keeps everyday access small and makes elevated actions justified, time-boxed and attributable. Google Cloud calls it Privileged Access Manager; Azure calls it Privileged Identity Management; companies also use tools such as Teleport or CyberArk.
+
+## Who owns what
+
+Write the owner next to every box. That is who you call at 03:00, and who reviews a change to it.
+
+| Area | Usual owner |
+|---|---|
+| Services, their data and their pager | Product teams |
+| Clusters, CI/CD, registries, paved paths, the shared gateway | Platform team |
+| SLOs, the incident process, reliability reviews | SRE |
+| IAM policy, privileged access, audit, secrets standards | Security |
+| Networks, DNS, NAT, interconnects | Platform or network team |
+
+A service catalog (Backstage, OpsLevel, or a reviewed spreadsheet) records owner, on-call and dependencies for each service. An unowned dependency is a future incident.
+
+---
+
 ## Ten operational flows
 
 Each flow is one or more of the four journeys under stress. For each, ask: what happens step by step, what goes wrong, and what tells you it is happening?
@@ -230,10 +343,11 @@ Asking "what does this depend on, and what happens when that is down?" for each 
 
 ## Exercise: map our platform
 
-Do this in week 1 and again in week 24 ([roadmap.md](roadmap.md)). Fill every row from real evidence: a console page, a repository, a dashboard, or a conversation with the owning team.
+Do this in week 4, the Bridge step of the company map, and again in week 28 ([roadmap.md](roadmap.md)). Fill every row from real evidence: a console page, a repository, a dashboard, or a conversation with the owning team.
 
 | Layer | Question | Our answer | Owning team | Where to look |
 |---|---|---|---|---|
+| Layout | Org, folders or accounts, environments, the main projects | | | |
 | CI | What runs on a pull request: GitHub Actions, Jenkins, Cloud Build? | | | |
 | Registry | Where do images live? How are they tagged? | | | |
 | Delivery | How does a new image reach production: GitOps, Helm from CI, Cloud Deploy? | | | |
@@ -243,6 +357,8 @@ Do this in week 1 and again in week 24 ([roadmap.md](roadmap.md)). Fill every ro
 | Mesh | Is there a mesh? Which timeouts and retries does it apply? | | | |
 | Egress | Which IPs do outbound calls come from? How many NAT ports per node? Is egress restricted? | | | |
 | Secrets and identity | Where are secrets stored, how do they reach pods, and how are they rotated? Workload Identity? | | | |
+| People's access | How does an engineer get prod access? Standing roles, just-in-time elevation, break-glass? | | | |
+| Infrastructure changes | Where does Terraform run, who reviews plans, and how is drift detected? | | | |
 | Data | Which OLTP databases, caches, queues and OLAP stores do we run, and why each? | | | |
 | Observability | Where are logs, metrics and traces? What pages whom, and how? | | | |
 | Ownership | For our main service: dashboards, alerts, runbooks, SLO, on-call rotation | | | |
@@ -255,4 +371,7 @@ Do this in week 1 and again in week 24 ([roadmap.md](roadmap.md)). Fill every ro
 | 2. Change | A GitHub Actions workflow for this repository, then [Argo CD Getting Started](https://argo-cd.readthedocs.io/en/stable/getting_started/) on kind managing the demo's Helm values. |
 | 3. Signal | The demo's Grafana, Prometheus, Jaeger and OpenSearch; [Grafana Play](https://play.grafana.org/); [Grafana Alerting](https://grafana.com/docs/grafana/latest/alerting/). |
 | 4. Data | [ClickHouse Playground](https://play.clickhouse.com/); [why ClickHouse is fast](https://clickhouse.com/docs/concepts/why-clickhouse-is-so-fast). |
+| 5. Infrastructure change | [Terraform: get started with Google Cloud](https://developer.hashicorp.com/terraform/tutorials/gcp-get-started); read the `plan` output before every `apply`. |
+| 6. Workload identity | [Workload Identity Federation for GKE](https://cloud.google.com/kubernetes-engine/docs/concepts/workload-identity); `kubectl auth can-i` on any playground cluster. |
+| 7. Person's access | [Privileged Access Manager overview](https://cloud.google.com/iam/docs/pam-overview). |
 | All | The [CNCF Landscape](https://landscape.cncf.io/) shows the alternatives for every box above. |

@@ -4,7 +4,7 @@
 
 **23 modules in dependency order, ranked by how often the skill matters in real production work.** Every module opens with a real problem and follows the same layout: how it works inside, where it fails, a hands-on lab in an existing environment, the staff-level bar, the interview questions it prepares for, and resources.
 
-Week numbers match [roadmap.md](roadmap.md). Failure codes (F01–F36) refer to [failure-field-guide.md](failure-field-guide.md). Tool usage is in [toolbox.md](toolbox.md), and pattern trade-offs are in [patterns-and-decisions.md](patterns-and-decisions.md).
+The week in each heading is the module's number in the original order. The learning path teaches the modules in a different order, after a four-week company map; [roadmap.md](roadmap.md) gives the week each one runs. Failure codes (F01–F36) refer to [failure-field-guide.md](failure-field-guide.md). Tool usage is in [toolbox.md](toolbox.md), and pattern trade-offs are in [patterns-and-decisions.md](patterns-and-decisions.md).
 
 "Ops course" and "post-deployment course" refer to the two video transcripts in this repository:
 - [video-transcript-senior-staff.md](../video-transcript-senior-staff.md): observability, deployments, security, cost, multi-region, failure handling, interview playbook.

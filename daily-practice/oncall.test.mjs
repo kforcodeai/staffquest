@@ -221,8 +221,14 @@ test('backups carry on-call runs, reject tampered records, and older backups sti
 test('Today shows the daily loop and the welcome; the theme toggle and field guide link into the simulator', () => {
   const h = setup(); h.boot();
   assert.match(h.app.innerHTML, /Welcome to StaffQuest/);
+  // A new learner starts with the company map, not a terminal: no shift is offered on day 1.
+  assert.match(h.app.innerHTML, /class="loop five"/);
+  assert.match(h.app.innerHTML, /href="#map-1-learn"/);
+  assert.doesNotMatch(h.app.innerHTML, /href="#oncall-/);
+  h.click({cmAction: 'skip'});
   assert.match(h.app.innerHTML, /class="loop"/);
-  assert.match(h.app.innerHTML, /href="#oncall-friday-deploy"/);
+  assert.match(h.app.innerHTML, /href="#oncall-sawtooth"/, 'the first page after the map is the week 5 shift');
+  assert.doesNotMatch(h.app.innerHTML, /href="#oncall-friday-deploy"/, 'the Friday deploy waits for week 7');
   assert.match(h.app.innerHTML, /Today’s staff rep/);
   assert.match(h.app.innerHTML, /data-action="theme"/);
   h.click({action: 'dismiss-welcome'});

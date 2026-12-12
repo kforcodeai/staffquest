@@ -24,12 +24,12 @@ L5 is a long-term objective, not a six-month requirement. Teaching one session o
 
 | Gate | Core check | Required evidence |
 |---|---|---|
-| Week 6 | Unseen container/workload/routing failure | Relevant platform path, distinguishing observation, justified change, recovered requests |
-| Week 12 | Unseen application/data failure and focused code review/patch | Correctness invariant, DB/cache/worker evidence, recovery plus regression check |
-| Week 18 | Unseen delivery/identity/network exercise and signal review | Change/request/signal paths, bounded mitigation, verification and usable handoff |
-| Week 24 | [Connected capstone](labs-and-capstone.md#capstone) and defense | Investigation, mitigation, verification, improvement, ADR, changed constraint |
+| Week 4 · Gate 0 | Map an unseen company from its artifacts | Its layout, one request and one deploy traced with the identity at each hop, three failures placed with their owners |
+| Week 14 · Gate 1 | Unseen platform failure (container, workload, routing, identity or delivery) and signal review | Relevant request, change or identity path, distinguishing observation, justified and bounded change, recovered requests, usable handoff |
+| Week 22 · Gate 2 | Unseen application/data failure and focused code review/patch | Correctness invariant, DB/cache/worker evidence, recovery plus regression check |
+| Week 28 · Gate 3 | [Connected capstone](labs-and-capstone.md#capstone) and defense | Investigation, mitigation, verification, improvement, ADR, changed constraint |
 
-Gates replace scheduled lab/incident time. Use one main fault; overlapping faults are an advanced extension. Select a comparable alternate when a learner already knows the scenario. Provider checks are useful evidence but do not replace the reasoning review. Give prompt feedback and a different retry after targeted practice; there is no penalty for taking longer than the nominal phase.
+The gates follow the four stages of the [learning path](roadmap.md). Gate 0 is a reasoning test with no terminal; score it as a reasoning-only task. Gates replace scheduled lab/incident time. Use one main fault; overlapping faults are an advanced extension. Select a comparable alternate when a learner already knows the scenario. Provider checks are useful evidence but do not replace the reasoning review. Give prompt feedback and a different retry after targeted practice; there is no penalty for taking longer than the nominal phase.
 
 ## A common rubric
 

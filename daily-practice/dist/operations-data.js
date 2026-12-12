@@ -756,3 +756,95 @@ window.SQ_OPS_DATA.cases.push(
     source: 'https://www.postgresql.org/docs/current/logicaldecoding.html'
   }
 );
+/* Stage 1 journeys: a workload's identity, a person's access, an infrastructure change. */
+window.SQ_OPS_DATA.nodes.push(
+  {
+    id: 'workload-identity',
+    title: 'Service account & Workload Identity',
+    terms: [
+      ['Kubernetes service account', 'The identity a pod runs as inside the cluster. Kubernetes RBAC decides what it may do to the Kubernetes API, and nothing else.'],
+      ['Workload Identity', 'Lets a Kubernetes service account act as a cloud IAM principal, so pods call cloud APIs with short-lived tokens instead of stored keys.'],
+      ['Service account key', 'A long-lived credential file. It can leak, it is hard to trace, and it has to be rotated by hand; avoid it.']
+    ],
+    mechanism: 'A pod runs as a Kubernetes service account in its namespace. Workload Identity Federation for GKE exchanges that identity for a short-lived token of an IAM principal. Cloud APIs then check IAM, not Kubernetes RBAC: the two are separate permission systems.',
+    failure: 'After a namespace move or a renamed service account, calls to a cloud API return 403 PERMISSION_DENIED, because the IAM binding still names the old namespace or account. Restarting the pod changes nothing.',
+    observe: 'Compare the pod’s serviceAccountName and namespace, the IAM principal or impersonation binding, and the role on the resource. The error usually names the missing permission.',
+    task: 'For one service, write the chain: Kubernetes service account → IAM principal → role → resource. Mark each link you could not see yourself and who owns it.',
+    interview: 'Why is a 403 from a cloud API after a deploy rarely fixed by a restart, and what would you check first?',
+    source: 'https://cloud.google.com/kubernetes-engine/docs/concepts/workload-identity'
+  },
+  {
+    id: 'iam',
+    title: 'IAM roles, bindings & policy',
+    terms: [
+      ['Principal', 'Who is asking: a user, a group, a service account, or a federated identity such as a CI job.'],
+      ['Role', 'A named set of permissions, such as roles/storage.objectViewer.'],
+      ['Binding', 'Grants a role to a principal on a resource. Grants are inherited down the organisation → folder → project → resource hierarchy.'],
+      ['Least privilege', 'The narrowest role on the smallest resource that still lets the work happen.']
+    ],
+    mechanism: 'Every cloud API call is checked against the allow policies on the resource and on everything above it; deny policies override allow grants. Organisation policies are different: they limit how resources may be configured, such as allowed regions or public IPs.',
+    failure: 'A broad grant at folder level gives a service far more than it needs and nobody notices. A narrow grant on the wrong project makes the call fail with 403.',
+    observe: 'Check the policy on the resource and its parents, the role’s permissions, and any deny policy. Policy Troubleshooter explains why a principal does or does not have a permission.',
+    task: 'Find one IAM binding for a production service. Name the principal, the role, the resource, and the level it is granted at. Is it the narrowest that works?',
+    interview: 'How would you review a Terraform change that grants roles/editor to a CI service account?',
+    source: 'https://cloud.google.com/iam/docs/overview'
+  },
+  {
+    id: 'pam',
+    title: 'SSO, groups & just-in-time access',
+    terms: [
+      ['SSO', 'One sign-in through the company identity provider. Removing the person there removes every access at once.'],
+      ['Standing access', 'Permissions a person holds all the time. Each one is a risk if their account is compromised.'],
+      ['Just-in-time access', 'Elevated access requested with a reason, approved, time-limited and audited. GCP Privileged Access Manager, Azure PIM and tools such as Teleport work this way.'],
+      ['Break-glass', 'An emergency path around normal approval, with loud alerting and a review afterwards.']
+    ],
+    mechanism: 'Engineers sign in through SSO and get roles through groups. In production most people hold read-only roles. During an incident they request a time-limited grant with a justification; someone approves it, it expires on its own, and every step is logged.',
+    failure: 'The incident needs a write action and nobody who can approve is awake, so someone shares a key. Or a temporary grant was made by hand and never removed.',
+    observe: 'Check the grant history: who asked, why, who approved, when it expires, and what the audit log shows was done with it.',
+    task: 'Find out how your company grants production write access during an incident: who can request it, who approves, how long it lasts, and where it is logged.',
+    interview: 'Why is just-in-time access safer than standing admin rights for on-call engineers, and what does it cost during an incident?',
+    source: 'https://cloud.google.com/iam/docs/pam-overview'
+  },
+  {
+    id: 'iac',
+    title: 'Terraform plan & apply',
+    terms: [
+      ['Infrastructure as code', 'Cloud resources declared in reviewed files instead of clicked together in a console.'],
+      ['Plan', 'Terraform’s preview of what it will create, change or destroy. Read it before approving.'],
+      ['State', 'Terraform’s record of which real resources it manages. Lost or stale state causes surprise replacements.'],
+      ['Drift', 'A difference between the code and the real resource, usually from a manual change.'],
+      ['OIDC federation', 'CI proves its identity with a short-lived token instead of a stored key.']
+    ],
+    mechanism: 'A pull request changes Terraform. CI runs plan and posts it for review, policy checks run, and after approval CI applies it as a dedicated service account reached through OIDC federation. Ideally only that pipeline can change production resources.',
+    failure: 'Renaming a resource or changing a field that cannot be updated in place shows as “must be replaced” in the plan. Applied without reading, it destroys and recreates a database or a load balancer.',
+    observe: 'Read the plan for destroy and replace actions and the attribute that forces them. Compare state with the real resource to find drift before you apply.',
+    task: 'Find one recent infrastructure pull request. Who reviewed the plan, which identity applied it, and where would you see the apply in the audit log?',
+    interview: 'How do you ship a Terraform change that would replace a production database?',
+    source: 'https://developer.hashicorp.com/terraform/cli/commands/plan'
+  },
+  {
+    id: 'audit',
+    title: 'Audit logs',
+    terms: [
+      ['Audit log', 'The cloud provider’s record of who did what, to which resource, and when.'],
+      ['Admin Activity log', 'GCP’s always-on audit log of configuration and IAM changes.'],
+      ['Data Access log', 'GCP’s audit log of data reads and writes. It is mostly off by default because of volume and cost.']
+    ],
+    mechanism: 'Calls that change configuration are recorded with the principal that made them, including service accounts and impersonation. Security and incident reviews depend on these records, so they are kept where the people being audited cannot edit them.',
+    failure: 'After an incident nobody can say who changed a firewall rule, because the change was made with a shared key. Or data access logging was never enabled for the bucket that leaked.',
+    observe: 'Filter by resource and time window, then read the principal, the method and the status. Check the retention period before you need it.',
+    task: 'In a non-production project, find the audit entry for one recent change: principal, method, resource and time.',
+    interview: 'An IAM binding appeared that nobody remembers adding. How do you find out who added it, and how?',
+    source: 'https://cloud.google.com/logging/docs/audit'
+  }
+);
+(function(d) {
+  const added = {
+    identity: {id: 'identity', title: 'A workload calls a cloud API', nodes: ['workload', 'workload-identity', 'iam', 'data', 'audit'], story: 'Follow the identity a pod carries, from its service account to a role on one resource, and the record the call leaves.'},
+    access: {id: 'access', title: 'A person gets production access', nodes: ['response', 'pam', 'iam', 'audit'], story: 'Follow an engineer from an incident to a time-limited grant, what it allows, and the record left after it expires.'},
+    infra: {id: 'infra', title: 'A change reaches the cloud itself', nodes: ['commit', 'iac', 'iam', 'audit'], story: 'Follow a Terraform pull request from plan to apply, and the one identity allowed to change production.'}
+  };
+  const old = Object.fromEntries(d.journeys.map(j => [j.id, j]));
+  // Same order as the company map: request, identity, access, application change, infrastructure change, signal, data.
+  d.journeys = [old.request, added.identity, added.access, old.release, added.infra, old.signal, old.event];
+})(window.SQ_OPS_DATA);

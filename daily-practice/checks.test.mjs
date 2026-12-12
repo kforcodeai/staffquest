@@ -150,6 +150,10 @@ test('operations imports reject impossible progress and unsafe fields before res
 test('platform navigation, term lookup, and workplace evidence remain escaped and export together',()=>{
   const h=setup();h.boot();h.click({view:'system'});
   h.click({journey:'event'});assert.match(h.app.innerHTML,/transaction reaches analytics/);
+  assert.deepEqual([...h.app.innerHTML.matchAll(/data-journey="([a-z]+)"/g)].map(m=>m[1]),['request','identity','access','release','infra','signal','event'],'the same seven journeys, in the company map order');
+  assert.match(h.app.innerHTML,/href="#map"/);
+  h.click({journey:'access'});assert.match(h.app.innerHTML,/SSO, groups &amp; just-in-time access/);
+  h.click({stop:'iac'});assert.match(h.app.innerHTML,/must be replaced/);assert.match(h.app.innerHTML,/A change reaches the cloud itself<\/h2>/);
   h.click({term:'egress'});assert.match(h.app.innerHTML,/VPC, egress/);
   h.sandbox.SQOps.input({id:'term-search',value:'NAT',dataset:{}});
   h.click({view:'workplace'});assert.match(h.app.innerHTML,/Week 24/);
@@ -320,6 +324,7 @@ test('service journey maps the full growth plan and records progress through its
   const {chapters, coverage} = h.sandbox.SQ_SERVICE;
   assert.equal(coverage.length, 12);
   assert.equal(new Set(chapters.flatMap(chapter => chapter.weeks)).size, 24);
+  h.click({day: '0'}); // a chosen mission takes over Today, even during the company map
   assert.equal((source('guides/lab-playbook.html').match(/<th scope="row">/g) ?? []).length, 20);
   assert.match(h.app.innerHTML, /href="#service-first-page"/);
   h.route('coverage');

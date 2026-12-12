@@ -200,14 +200,21 @@ test('job readiness links only to reps that exist and reflects practice', () => 
 
 test('Today runs a four-step loop with one next step, and alternates the hands-on rep between a page and a pull request', () => {
   const h = setup(); h.boot();
+  h.click({cmAction: 'skip'});
   assert.match(h.app.innerHTML, /Today’s practice/);
+  assert.match(h.app.innerHTML, /Week 5 · Day 1 · Zoom into the platform/);
   assert.equal((h.app.innerHTML.match(/class="loop-step /g) || []).length, 4);
   assert.equal((h.app.innerHTML.match(/class="up-next"/g) || []).length, 1);
   assert.match(h.app.innerHTML, /href="#signals-sawtooth"/);
-  assert.match(h.app.innerHTML, /href="#oncall-friday-deploy"/);
+  assert.match(h.app.innerHTML, /href="#oncall-sawtooth"/);
   assert.match(h.app.innerHTML, /More ways to practise/);
   h.click({day: 1});
+  assert.match(h.app.innerHTML, /k-oncall/, 'no pull request is reached in week 5, so the page stays');
+  h.click({day: 37}); // Timeouts, retries & idempotency: week 16, where pull requests and shifts are both reached
+  assert.match(h.app.innerHTML, /Week 16 · Day 3/);
   assert.match(h.app.innerHTML, /k-review/, 'odd days offer a pull request');
+  h.click({day: 36});
+  assert.match(h.app.innerHTML, /k-oncall/, 'even days offer a page');
   h.click({sgAction: 'answer', sgId: 'sawtooth', index: '1'});
   h.click({view: 'today'});
   assert.match(h.app.innerHTML, /loop-step done k-warmup/);

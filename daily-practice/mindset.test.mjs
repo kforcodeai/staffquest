@@ -132,6 +132,7 @@ test('every gym route renders; rank moves and flags work; field weeks and today 
   h.route('field-10');
   assert.match(h.app.innerHTML, /Staff mindset reps for this week/);
   assert.ok(h.app.innerHTML.includes('<svg'), 'field guide path is a diagram');
+  h.click({cmAction: 'skip'}); // past the company map, Today runs the mission loop
   h.click({view: 'today'});
   assert.match(h.app.innerHTML, /Today’s staff rep/);
   assert.match(h.app.innerHTML, /The system behind the symptom/);

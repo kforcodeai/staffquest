@@ -13,6 +13,7 @@
   const weekLink = (week, label = title(week), cls = '') =>
     '<a class="' + cls + '" href="#' + weekRoute(week) + '">' + esc(label) + '</a>';
   const guideLink = ([label, href]) => '<a class="btn small" href="' + esc(href) + '">' + esc(label) + '</a>';
+  const P = root.SQPath;
   const normalize = value => value.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 
   function results() {
@@ -26,12 +27,14 @@
     const list = group => '<ul class="field-results">' + group.map(({lesson, week}) => {
       const topics = lesson.topics.split(' | ');
       const preview = terms.length ? topics.filter(matches) : topics.slice(0, 4);
-      return '<li><strong>' + weekLink(week, 'Week ' + week + ' · ' + title(week)) + '</strong>' +
+      return '<li><strong>' + weekLink(week, P.label(week) + ' · ' + title(week)) + '</strong>' +
         (preview.length ? '<p class="small muted">' + esc(preview.join(' · ')) + '</p>' : '') + '</li>';
     }).join('') + '</ul>';
 
-    return (weeks.length ? (terms.length ? list(weeks) : root.SQ_DATA.phases.map((phase, i) =>
-      '<section><h3>' + esc(phase) + '</h3>' + list(weeks.slice(i * 6, i * 6 + 6)) + '</section>').join('')) : '') +
+    // Without a search, list the briefs stage by stage in the order a learner meets them.
+    const byPath = weeks.slice().sort((a, b) => P.week(a.week) - P.week(b.week));
+    return (weeks.length ? (terms.length ? list(byPath) : '<section><h3>' + esc(P.STAGES[0].name) + ' · weeks 1–4</h3><ul class="field-results"><li><strong><a href="#map">The company map</a></strong><p class="small muted">Layout, identity, changes, signals, data and ownership: the map every brief below zooms into.</p></li></ul></section>' +
+      P.STAGES.slice(1).map(stage => '<section><h3>' + esc(stage.name) + ' · weeks ' + stage.from + '–' + stage.to + '</h3>' + list(byPath.filter(x => P.week(x.week) >= stage.from && P.week(x.week) <= stage.to)) + '</section>').join('')) : '') +
       (faults.length ? '<h3>Matching failure guides</h3><ul class="field-results">' + faults.map(([id, failure]) =>
         '<li>' + (failure.href ? '<a href="' + esc(failure.href) + '">' + esc(failure.title) + '</a>' :
           weekLink(lessons.findIndex(lesson => lesson.failures.includes(id)) + 1, failure.title)) + '</li>').join('') + '</ul>' : '');
@@ -60,7 +63,7 @@
       ['Read the full module', 'guides/curriculum.html#m' + String(week).padStart(2, '0')]
     ];
     return '<div class="page-intro"><div><a href="#field">Production field guide</a><h1>' + esc(title(week)) +
-      '</h1><p class="muted">Week ' + week + ' · ' + esc(root.SQ_DATA.phases[Math.floor((week - 1) / 6)]) + '</p></div>' +
+      '</h1><p class="muted">' + P.label(week) + ' · ' + esc(P.STAGES[P.stageOf(P.week(week))].name) + (P.ELECTIVE.has(week - 1) ? ' · elective' : '') + '</p></div>' +
       '<button class="btn" data-day="' + (week - 1) * 5 + '">Open the weekly mission</button></div>' +
       '<div class="field-stack"><section class="card card-body"><h2>The situation</h2><p>' + esc(lesson.situation) + '</p>' +
       (root.SQDiagram ? root.SQDiagram.flow(lesson.path, {title: 'System path: ' + lesson.path.join(' to '), caption: 'Follow the path. Which stop would you test first?'}) :
@@ -78,8 +81,8 @@
       (root.SQMindset ? root.SQMindset.forWeek(week) : '') +
       root.SQService.forWeek(week) +
       '<nav class="backup" aria-label="Adjacent weeks">' +
-      (week > 1 ? weekLink(week - 1, 'Previous week', 'btn') : '') +
-      (week < lessons.length ? weekLink(week + 1, 'Next week', 'btn') : '') + '</nav></div>';
+      (P.week(week) > P.MAP_WEEKS + 1 ? weekLink(P.unitAt(P.week(week) - 1) + 1, 'Previous week', 'btn') : '<a class="btn" href="#map-' + P.MAP_WEEKS + '">Previous: the company map</a>') +
+      (P.week(week) < P.TOTAL_WEEKS ? weekLink(P.unitAt(P.week(week) + 1) + 1, 'Next week', 'btn') : '') + '</nav></div>';
   }
 
   function input(target) {

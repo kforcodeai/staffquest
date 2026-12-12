@@ -190,7 +190,7 @@
       '</div><aside class="aside">' +
       (item.questions ? '<section class="card"><div class="card-body"><span class="aside-title">Questions staff engineers ask</span><ul class="mind-qs">' + item.questions.map(q => '<li>' + esc(q) + '</li>').join('') + '</ul></div></section>' : '') +
       (item.interview ? '<section class="card"><div class="card-body"><span class="aside-title">Interview transfer</span><p class="small muted">' + esc(item.interview) + '</p></div></section>' : '') +
-      (weeks.length ? '<section class="card"><div class="card-body"><span class="aside-title">Practise it for real</span><p class="small muted">The same reasoning in a production topic:</p>' + weeks.map(w => '<p><a class="btn small" href="#field-' + String(w).padStart(2, '0') + '">Week ' + w + ' · ' + esc(root.SQ_DATA.units[w - 1].title) + '</a></p>').join('') + '</div></section>' : '') +
+      (weeks.length ? '<section class="card"><div class="card-body"><span class="aside-title">Practise it for real</span><p class="small muted">The same reasoning in a production topic:</p>' + weeks.map(w => '<p><a class="btn small" href="#field-' + String(w).padStart(2, '0') + '">Week ' + (root.SQPath ? root.SQPath.week(w) : w) + ' · ' + esc(root.SQ_DATA.units[w - 1].title) + '</a></p>').join('') + '</div></section>' : '') +
       '</aside></div>';
   }
 

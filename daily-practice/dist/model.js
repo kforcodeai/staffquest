@@ -20,11 +20,13 @@
     const old = item.answers[key];
     return update(state, day, {answers: {...item.answers, [key]: {first: old ? old.first : choice, latest: choice, attempts: old ? old.attempts + 1 : 1}}}, now);
   }
-  function questions(day, units) {
+  // Today's check, plus one retrieval question from a module met earlier. `order` (unit indices in path order) decides what "earlier" means.
+  function questions(day, units, order) {
     const week = Math.floor(day / 5), weekday = day % 5;
+    const seq = order || units.map((_, i) => i), at = seq.indexOf(week);
     const refs = [[week, weekday % 2]];
     if (weekday === 4) refs.push([week, 1]);
-    if (week > 0) refs.push([Math.max(0, week - (weekday % Math.min(week, 4) + 1)), (weekday + week) % 2]);
+    if (at > 0) refs.push([seq[Math.max(0, at - (weekday % Math.min(at, 4) + 1))], (weekday + week) % 2]);
     return refs.map(([w, n]) => ({...units[w].questions[n], key: 'w' + w + 'q' + n, review: w !== week, topic: units[w].title}));
   }
   function finish(state, day, required, now = new Date().toISOString()) {
@@ -36,9 +38,11 @@
     if (errors.length) return {state, errors};
     return {state: update(state, day, {completedAt: item.completedAt || now}, now), errors: []};
   }
-  function nextDay(state, from = state.cursor) {
+  // The next unfinished mission after `from`, following `order` (day indices in path order) when given.
+  function nextDay(state, from = state.cursor, order) {
+    const seq = order || Array.from({length: TOTAL}, (_, i) => i), at = Math.max(0, seq.indexOf(from));
     for (let offset = 1; offset <= TOTAL; offset++) {
-      const day = (from + offset) % TOTAL;
+      const day = seq[(at + offset) % TOTAL];
       if (!entry(state, day).completedAt) return day;
     }
     return from;

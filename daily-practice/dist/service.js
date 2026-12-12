@@ -41,7 +41,7 @@
     const index = chapters.indexOf(chapter);
     const following = chapters[index + 1];
     const previous = chapters[index - 1];
-    const links = chapter.weeks.map(week => link('Week ' + week + ' · ' + root.SQ_DATA.units[week - 1].title, '#' + root.SQField.weekRoute(week), 'small'));
+    const links = chapter.weeks.map(week => link('Week ' + (root.SQPath ? root.SQPath.week(week) : week) + ' · ' + root.SQ_DATA.units[week - 1].title, '#' + root.SQField.weekRoute(week), 'small'));
     return '<div class="page-intro"><div><a href="#service">Service journey</a><h1>' + escape(chapter.title) + '</h1><p class="muted">' +
       escape(chapter.phase) + ' · About ' + chapter.time + ' min for the brief and decision</p></div></div>' +
       '<div class="service-layout"><div class="service-stack"><section class="card card-body"><h2>The situation</h2><p>' +

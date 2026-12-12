@@ -1,6 +1,6 @@
 # Competency Map and Tracking
 
-**Each competency is tracked on five evidence levels that separate knowing about something from being able to do it.** A level counts only with a link to evidence and an explicit environment/scope. Week-24 targets below are stretch directions, not a requirement to master every row. Select a smaller core from the learner's baseline and job. Sustained ownership (L5) is a longer-term goal; see [assessment.md](assessment.md).
+**Each competency is tracked on five evidence levels that separate knowing about something from being able to do it.** A level counts only with a link to evidence and an explicit environment/scope. Week-28 targets below are stretch directions, not a requirement to master every row. Select a smaller core from the learner's baseline and job. Sustained ownership (L5) is a longer-term goal; see [assessment.md](assessment.md).
 
 ## Evidence levels
 
@@ -19,11 +19,11 @@ Rules:
 
 ## The map
 
-Targets are for week 24. Module codes (M01…) refer to [curriculum.md](curriculum.md). Failure codes (F01…) refer to [failure-field-guide.md](failure-field-guide.md).
+Targets are for week 28, the end of the [learning path](roadmap.md). Module codes (M01…) refer to [curriculum.md](curriculum.md). Failure codes (F01…) refer to [failure-field-guide.md](failure-field-guide.md).
 
 ### Production debugging and operations (25%)
 
-| Competency | Week-24 target | Modules | Proof at L3+ |
+| Competency | Week-28 target | Modules | Proof at L3+ |
 |---|---|---|---|
 | Systematic debugging method (scope, hypotheses, discriminating test, mitigate first) | L4 | M01 | Unseen incident solved with a written timeline |
 | Linux process and memory inspection (RSS vs heap, signals, file descriptors, OOM) | L3 | M01 | F05 or F27 solved from process-level evidence |
@@ -36,7 +36,7 @@ Targets are for week 24. Module codes (M01…) refer to [curriculum.md](curricul
 
 ### Platform engineering, Kubernetes, DevOps (25%)
 
-| Competency | Week-24 target | Modules | Proof at L3+ |
+| Competency | Week-28 target | Modules | Proof at L3+ |
 |---|---|---|---|
 | Networking fundamentals (DNS, TCP, TLS, HTTP, ports, proxies) | L3 | M02 | F20–F22 solved with packet- or command-level evidence |
 | Containers and images (namespaces, cgroups, layers, registries) | L3 | M04 | Container failure diagnosed from cgroup files and image metadata |
@@ -53,7 +53,7 @@ Targets are for week 24. Module codes (M01…) refer to [curriculum.md](curricul
 
 ### Production application engineering (20%)
 
-| Competency | Week-24 target | Modules | Proof at L3+ |
+| Competency | Week-28 target | Modules | Proof at L3+ |
 |---|---|---|---|
 | API design: conventions, errors, pagination, versioning, compatibility | L4 | M07 | API design reviewed and merged in real work |
 | Authentication, authorization, multi-tenant isolation | L3 | M07, M17 | Tenant-isolation review of a real service, with findings fixed |
@@ -66,7 +66,7 @@ Targets are for week 24. Module codes (M01…) refer to [curriculum.md](curricul
 
 ### Distributed systems and engineering trade-offs (15%)
 
-| Competency | Week-24 target | Modules | Proof at L3+ |
+| Competency | Week-28 target | Modules | Proof at L3+ |
 |---|---|---|---|
 | Replication, consistency, partitions, clocks | L2–L3 | M20 | Gossip Glomers broadcast passing under partitions |
 | Consensus, leader election, locks with fencing, distributed transactions | L2 | M21 | Gossip Glomers counter; lock design with fencing defended |
@@ -75,7 +75,7 @@ Targets are for week 24. Module codes (M01…) refer to [curriculum.md](curricul
 
 ### Databases and data infrastructure (10%)
 
-| Competency | Week-24 target | Modules | Proof at L3+ |
+| Competency | Week-28 target | Modules | Proof at L3+ |
 |---|---|---|---|
 | Postgres in production: plans, locks, pools, migrations, replication lag | L4 | M09 | F10–F13 solved; zero-downtime migration planned in real work |
 | Redis internals and operations | L4 | M10 | F15–F18 solved with `INFO` evidence |
@@ -83,13 +83,13 @@ Targets are for week 24. Module codes (M01…) refer to [curriculum.md](curricul
 
 ### AI infrastructure (5%, preview)
 
-| Competency | Week-24 target | Modules | Proof |
+| Competency | Week-28 target | Modules | Proof |
 |---|---|---|---|
 | Mapping AI workloads to platform fundamentals (sandboxing, durable execution, model gateways, inference routing) | L1–L2 | M23 | Design session on an agent sandbox or a model gateway |
 
 ### Interview readiness (throughout)
 
-| Competency | Week-24 target | Proof |
+| Competency | Week-28 target | Proof |
 |---|---|---|
 | Coding (data structures and algorithms) | Passes role-specific internal mock | Unseen relevant tasks with correct code, tests, reasoning, and clear explanation; no universal problem-count rule |
 | Practical coding (multi-stage build-a-component) | Passes internal mock | Progressive exercise completed with tests ([interview-prep.md](interview-prep.md)) |

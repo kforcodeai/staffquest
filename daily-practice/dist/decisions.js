@@ -1,7 +1,8 @@
 (function (root) {
   'use strict';
 
-  const cases = root.SQ_DECISIONS.slice().sort((a, b) => a.week - b.week);
+  const pathWeek = w => root.SQPath ? root.SQPath.week(w) : w;
+  const cases = root.SQ_DECISIONS.slice().sort((a, b) => pathWeek(a.week) - pathWeek(b.week));
   const fields = [
     ['diagnosis', 'Impact and deciding evidence', 'Who is affected? What do you know, what are you assuming, and what might prove you wrong?'],
     ['plan', 'Your decision and handoff', 'What will you do first, who needs to know, and what would make you stop or reverse it?'],
@@ -133,7 +134,7 @@
     if (!item) return '<div class="page-intro"><div><h1>Decision desk</h1>' +
       '<p class="muted">Make the call when several options can work. Record your reasoning first, then compare it with an expert review.</p></div></div>' +
       '<div class="ops-case-grid">' + cases.map(item => '<article class="card card-body judgment-card">' +
-        '<div class="eyebrow muted">Week ' + item.week + ' · ' + escape(item.track) + '</div><h2>' + escape(item.title) + '</h2>' +
+        '<div class="eyebrow muted">Week ' + (root.SQPath ? root.SQPath.week(item.week) : item.week) + ' · ' + escape(item.track) + '</div><h2>' + escape(item.title) + '</h2>' +
         '<p>' + escape(item.brief) + '</p><div class="actions"><button class="btn primary" data-judgment-case="' + item.id + '">' +
         (records[item.id] ? 'Open case' : 'Try case') + '</button><span class="small muted">' + status(records[item.id]) + '</span></div></article>').join('') + '</div>';
 
@@ -148,7 +149,7 @@
         new Date(dueAt(record)).toISOString() + '">' + new Date(dueAt(record)).toLocaleDateString(undefined, {dateStyle: 'medium'}) +
         '</time>. A peer can review the reasoning and observe a real lab in the meantime.</p></section>';
 
-    return '<div class="page-intro"><div><div class="eyebrow muted">Week ' + item.week + ' · ' + escape(item.track) +
+    return '<div class="page-intro"><div><div class="eyebrow muted">Week ' + (root.SQPath ? root.SQPath.week(item.week) : item.week) + ' · ' + escape(item.track) +
       '</div><h1>' + escape(item.title) + '</h1><p>' + escape(item.brief) + '</p></div></div>' +
       '<div class="backup"><button class="btn small" data-judgment="back">All decision cases</button>' +
       root.SQService.forDecision(item.id) + '</div><div class="judgment-stack">' +

@@ -22,33 +22,27 @@
 </tr>
 </thead>
 <tbody>
-<tr>
-<td>19</td>
+<tr> <td>20</td>
 <td>Map private subnets, routes, egress, identity, and the OLTP → events → ClickHouse analytics path. Check the workload's actual egress and cloud API permissions in a sandbox or prepared lab.</td>
 <td>An annotated route and identity map, one successful request, one scoped denial, and an analytics freshness check. <a href="https://cloud.google.com/nat/docs/overview">Cloud NAT</a> · <a href="https://cloud.google.com/kubernetes-engine/docs/how-to/workload-identity">GKE workload identity</a></td>
 </tr>
-<tr>
-<td>20</td>
+<tr> <td>21</td>
 <td>Run a prepared replica-lag experiment. Compare a write-then-read flow against a stale read and a failed dependency.</td>
 <td>Recorded observations and a client-visible guarantee under stated assumptions.</td>
 </tr>
-<tr>
-<td>21</td>
+<tr> <td>24</td>
 <td>Exercise worker redelivery and an old lease holder. Identify where fencing or a durable constraint actually applies.</td>
 <td>A two-worker timeline and proof the protected side effect occurs once within the designed scope.</td>
 </tr>
-<tr>
-<td>22</td>
+<tr> <td>25</td>
 <td>Apply load to the service, compare intended and observed scaling, and calculate a recovery point, recovery time, and monthly cost range for two configurations.</td>
 <td>Throughput, p95 latency and failure rate at the first bottleneck, step response under load, and cost assumptions.</td>
 </tr>
-<tr>
-<td>23</td>
+<tr> <td>27</td>
 <td>Review a small infrastructure-as-code plan. Explain the replacement/destruction risk, IAM scope, expected spend, migration ordering, and rollback owner.</td>
 <td>A reviewed plan and ADR with measurable criteria for revisiting. <a href="https://developer.hashicorp.com/terraform/cli/commands/plan">Terraform plan</a></td>
 </tr>
-<tr>
-<td>24</td>
+<tr> <td>28</td>
 <td>Rehearse deployment, restore, or failover in a prepared environment under one unfamiliar fault. Validate a real operation and its effects before declaring recovery.</td>
 <td>An observed practical gate with a recovery timeline, reconciled writes, and a verified teardown if resources were created.</td>
 </tr>
@@ -62,7 +56,7 @@
   <li><strong>Recovery.</strong> Record when interruption starts, when customers succeed again, and the newest reconciled commit reachable after restore. Include routing, identity, dependencies and validation in the elapsed time. Check write authority before failback.</li>
 </ul>
 <p>Finish with the <a href="ownership.html">service ownership defense</a>. If using a Kubernetes-only environment, record which cloud boundaries were verified with real resources, observed in a prepared incident or covered by a design exercise.</p>
-<p>Open <a href="checkout-lab.html">Checkout on call</a> in week 1 with a mentor or revisit it independently in week 10. The browser-based incident packets offer a quick first attempt and a place to rehearse the method.</p>
+<p>Open <a href="checkout-lab.html">Checkout on call</a> in week 5, the first platform week, with a mentor, or revisit it independently in week 18. The browser-based incident packets offer a quick first attempt and a place to rehearse the method.</p>
   </main>
 </body>
 </html>

@@ -891,3 +891,51 @@ button.rv-line:focus-visible{outline:2px solid #ffb85c;outline-offset:-2px;borde
 .team-created code{font-family:var(--mono);font-size:.95rem;padding:2px 6px;border-radius:6px;background:var(--surface);user-select:all}
 .account-password{margin-bottom:24px}
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+
+/* Stage 1 · company map (company.js) */
+.loop.five{grid-template-columns:repeat(5,minmax(0,1fr))}
+.cm-hero h1{margin:6px 0 8px}
+.cm-map{overflow-x:auto;background:var(--code-bg);color:var(--code-ink);font-family:var(--mono);font-size:.78rem;line-height:1.65;padding:16px 18px;border-radius:var(--radius-sm);border:1px solid var(--code-line);margin:12px 0}
+.cm-map:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.cm-journeys{display:grid;gap:10px;padding-left:20px}
+.cm-journeys p{margin:2px 0 0}
+.cm-ladder{list-style:none;padding:0;margin:0 0 20px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.cm-ladder a{display:flex;gap:10px;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:var(--radius-sm);background:var(--surface);color:var(--ink);text-decoration:none;height:100%}
+.cm-ladder a:hover{border-color:var(--accent-line);background:var(--surface-hover)}
+.cm-ladder strong{display:block;font-size:.9rem}
+.cm-ladder .small{display:block;font-size:.74rem}
+.cm-ladder-n{flex:0 0 26px;height:26px;border-radius:8px;display:grid;place-items:center;font-family:var(--mono);font-size:.78rem;font-weight:700;background:var(--surface-3);color:var(--ink-2)}
+.cm-ladder li.active a{border-color:var(--accent);background:var(--accent-soft)}
+.cm-ladder li.active .cm-ladder-n{background:var(--grad);color:var(--on-accent)}
+.cm-ladder li.done .cm-ladder-n{background:var(--green-soft);color:var(--green-ink)}
+.cm-where{display:block;font-size:.78rem;color:var(--faint);font-family:var(--mono);margin-top:2px}
+.cm-artifact{overflow:hidden}
+.cm-artifact-head{display:flex;flex-direction:column;gap:2px;padding:14px 18px;border-bottom:1px solid var(--line);background:var(--surface-2)}
+.cm-code{border-radius:0}
+.cm-q .cm-code{border-radius:var(--radius-sm);margin:8px 0}
+.rv-line.cm-noted{background:rgba(92,200,255,.08)}
+.rv-line.cm-right{box-shadow:inset 3px 0 var(--green);background:rgba(61,220,151,.14)!important}
+.cm-mark{display:inline-grid;place-items:center;flex:0 0 20px;height:20px;border-radius:999px;background:var(--cyan-soft);color:var(--cyan-ink);font-family:var(--mono);font-size:.7rem;font-weight:700;margin:0 10px 0 auto;align-self:center}
+.cm-notes{list-style:none;margin:0;padding:12px 18px 16px;display:grid;gap:8px;font-size:.92rem}
+.cm-notes li{display:flex;gap:10px;align-items:flex-start}
+.cm-notes .cm-mark{margin:2px 0 0}
+.cm-order{list-style:none;padding:0;margin:10px 0;display:grid;gap:6px}
+.cm-order li{display:flex;align-items:center;gap:10px;padding:8px 10px;border:1px solid var(--line);border-radius:var(--radius-sm);background:var(--surface)}
+.cm-order li.ok{border-color:var(--green-line);background:var(--green-soft)}
+.cm-order li.off{border-color:var(--amber-line);background:var(--amber-soft)}
+.cm-order-n{flex:0 0 24px;font-family:var(--mono);font-size:.8rem;color:var(--muted);text-align:right}
+.cm-order-text{flex:1;min-width:0}
+.cm-order-moves{display:flex;gap:4px}
+.cm-order-moves .btn{min-width:34px;justify-content:center}
+.cm-hint{margin-top:10px;font-size:.92rem}
+.cm-hint summary{cursor:pointer;color:var(--accent-ink);font-weight:600}
+.cm-finish{align-items:center;justify-content:space-between;flex-wrap:wrap}
+.cm-table-wrap{overflow-x:auto;margin:12px 0}
+.cm-table{width:100%;border-collapse:collapse;font-size:.92rem}
+.cm-table th,.cm-table td{text-align:left;vertical-align:top;padding:10px 12px;border-bottom:1px solid var(--line)}
+.cm-table th{font-size:.78rem;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+.cm-table code{white-space:pre-wrap;word-break:break-word}
+.cm-skip .backup{margin-top:8px}
+@media(max-width:1150px){.loop.five{grid-template-columns:repeat(3,minmax(0,1fr))}.cm-ladder{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:720px){.loop.five,.cm-ladder{grid-template-columns:1fr}}
+a.day-button{display:inline-grid;place-items:center;text-decoration:none}
